@@ -1,0 +1,3600 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>مساعد المذاكرة والمراجعة الذكية</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            background: linear-gradient(145deg, #e8f1fc 0%, #eef4ff 52%, #e6f4f1 100%);
+            color: #1e293b;
+            margin: 0;
+            padding: 28px 20px;
+            min-height: 100vh;
+            position: relative;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+        body.dark-mode {
+            background: linear-gradient(145deg, #0b1220 0%, #111c30 55%, #0e1f26 100%);
+            color: #e2e8f0;
+        }
+        #bgDoodleCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .celebration-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            z-index: 40;
+            max-width: 92vw;
+            width: 520px;
+            background: linear-gradient(125deg, #fef3c7 0%, #fde68a 48%, #fffbeb 100%);
+            color: #451a03;
+            border: 2px solid #f59e0b;
+            border-radius: 16px;
+            padding: 14px 18px;
+            box-shadow: 0 16px 36px rgba(217, 119, 6, 0.28);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        body.dark-mode .celebration-toast {
+            background: linear-gradient(125deg, #291d08 0%, #452706 55%, #1e293b 100%);
+            color: #fef3c7;
+            border-color: #fbbf24;
+            box-shadow: 0 16px 38px rgba(2, 6, 23, 0.72);
+        }
+        .celebration-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+        .celebration-icon-ring {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: rgba(245, 158, 11, 0.22);
+            border: 1.5px solid #d97706;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+            animation: popPulse 0.75s ease;
+        }
+        @keyframes popPulse {
+            0% { transform: scale(0.65); }
+            60% { transform: scale(1.14); }
+            100% { transform: scale(1); }
+        }
+        .celebration-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .celebration-heading {
+            font-size: 14px;
+            font-weight: 800;
+            margin-bottom: 3px;
+        }
+        .celebration-sub {
+            font-size: 12px;
+            line-height: 1.5;
+            opacity: 0.92;
+        }
+        .celebration-close {
+            background: rgba(146, 64, 14, 0.12);
+            color: inherit;
+            border: 1px solid rgba(146, 64, 14, 0.25);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 12px;
+            line-height: 1;
+        }
+        body.dark-mode .celebration-close {
+            background: rgba(254, 243, 199, 0.14);
+            border-color: rgba(254, 243, 199, 0.28);
+        }
+        .app-shell {
+            max-width: 1040px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        .pomodoro-card {
+            background: linear-gradient(125deg, rgba(255, 255, 255, 0.97) 0%, rgba(239, 246, 255, 0.96) 100%);
+            border: 1px solid #93c5fd;
+            border-radius: 16px;
+            padding: 16px 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 22px rgba(37, 99, 235, 0.11);
+        }
+        body.dark-mode .pomodoro-card {
+            background: linear-gradient(125deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 58, 138, 0.34) 100%);
+            border-color: rgba(96, 165, 250, 0.42);
+            box-shadow: 0 10px 26px rgba(2, 6, 23, 0.5);
+        }
+        .pomodoro-main-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .pomodoro-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 210px;
+        }
+        .pomodoro-mode-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1d4ed8;
+        }
+        body.dark-mode .pomodoro-mode-label {
+            color: #93c5fd;
+        }
+        .pomodoro-lesson-target {
+            font-size: 14px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        body.dark-mode .pomodoro-lesson-target {
+            color: #f8fafc;
+        }
+        .pomodoro-clock-readout {
+            font-size: 30px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 1px;
+            color: #0f172a;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 6px 16px;
+        }
+        body.dark-mode .pomodoro-clock-readout {
+            color: #f8fafc;
+            background: #0f172a;
+            border-color: #334155;
+        }
+        .pomodoro-controls {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .pomo-start-btn {
+            background: #16a34a;
+            font-size: 12.5px;
+            padding: 8px 13px;
+        }
+        .pomo-start-btn:hover {
+            background: #15803d;
+        }
+        .pomo-pause-btn {
+            background: #d97706;
+            font-size: 12.5px;
+            padding: 8px 13px;
+        }
+        .pomo-pause-btn:hover {
+            background: #b45309;
+        }
+        .pomo-reset-btn {
+            background: #64748b;
+            font-size: 12.5px;
+            padding: 8px 11px;
+        }
+        .pomo-reset-btn:hover {
+            background: #475569;
+        }
+        .pomodoro-presets {
+            margin-top: 11px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(59, 130, 246, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .preset-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .preset-chip-btn {
+            background: rgba(37, 99, 235, 0.12);
+            color: #1d4ed8;
+            border: 1px solid rgba(37, 99, 235, 0.3);
+            padding: 5px 10px;
+            font-size: 11.5px;
+            border-radius: 8px;
+        }
+        body.dark-mode .preset-chip-btn {
+            background: rgba(96, 165, 250, 0.15);
+            color: #bfdbfe;
+            border-color: rgba(96, 165, 250, 0.35);
+        }
+        .preset-chip-btn:hover {
+            background: rgba(37, 99, 235, 0.22);
+        }
+        .custom-min-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .custom-min-input {
+            width: 68px;
+            padding: 5px 8px;
+            font-size: 12px;
+        }
+        .timer-lesson-btn {
+            background-color: #0284c7;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .timer-lesson-btn:hover {
+            background-color: #0369a1;
+        }
+        .daily-digest-card {
+            background: linear-gradient(120deg, rgba(255, 255, 255, 0.96) 0%, rgba(224, 242, 254, 0.95) 100%);
+            border: 1px solid #7dd3fc;
+            border-radius: 16px;
+            padding: 15px 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 22px rgba(2, 132, 199, 0.1);
+        }
+        body.dark-mode .daily-digest-card {
+            background: linear-gradient(120deg, rgba(15, 23, 42, 0.96) 0%, rgba(12, 74, 110, 0.42) 100%);
+            border-color: rgba(56, 189, 248, 0.42);
+            box-shadow: 0 10px 26px rgba(2, 6, 23, 0.5);
+        }
+        .digest-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .digest-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .digest-heading {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #0369a1;
+        }
+        body.dark-mode .digest-heading {
+            color: #7dd3fc;
+        }
+        .digest-stat-pill {
+            background: #0284c7;
+            color: #ffffff;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .digest-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .digest-filter-btn {
+            background: #0284c7;
+            color: #ffffff;
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 8px;
+        }
+        .digest-filter-btn:hover {
+            background: #0369a1;
+        }
+        .digest-hide-btn {
+            background: rgba(100, 116, 139, 0.16);
+            color: inherit;
+            border: 1px solid rgba(100, 116, 139, 0.35);
+            padding: 6px 10px;
+            font-size: 11.5px;
+            border-radius: 8px;
+        }
+        .digest-hide-btn:hover {
+            background: rgba(100, 116, 139, 0.28);
+        }
+        .digest-chips {
+            margin-top: 11px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+        .digest-lesson-chip {
+            background: #ffffff;
+            border: 1px solid #bae6fd;
+            color: #0f172a;
+            padding: 5px 10px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        body.dark-mode .digest-lesson-chip {
+            background: #0f172a;
+            border-color: #1e3a5f;
+            color: #e2e8f0;
+        }
+        .digest-empty-note {
+            margin-top: 8px;
+            font-size: 12.5px;
+            color: #047857;
+            font-weight: 600;
+        }
+        body.dark-mode .digest-empty-note {
+            color: #6ee7b7;
+        }
+        .top-banner {
+            background: linear-gradient(120deg, #1d4ed8 0%, #2563eb 52%, #0284c7 100%);
+            color: #ffffff;
+            padding: 20px 24px;
+            border-radius: 16px;
+            box-shadow: 0 10px 26px rgba(29, 78, 216, 0.22);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        body.dark-mode .top-banner {
+            background: linear-gradient(120deg, #1e293b 0%, #1d4ed8 60%, #0369a1 100%);
+            box-shadow: 0 10px 28px rgba(2, 6, 23, 0.55);
+            border: 1px solid #334155;
+        }
+        .top-banner h2 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: -0.2px;
+        }
+        .top-subtitle {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.94);
+            margin-top: 4px;
+        }
+        .user-pill-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            background: rgba(15, 23, 42, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .level-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            background: rgba(245, 158, 11, 0.92);
+            border: 1px solid #fde68a;
+            color: #0f172a;
+            font-weight: bold;
+        }
+        .level-pill.legend-crown {
+            background: linear-gradient(90deg, #fde047 0%, #f59e0b 100%);
+            box-shadow: 0 0 12px rgba(253, 224, 71, 0.65);
+        }
+        .banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .banner-tag {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .icon-control-btn {
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.42);
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .icon-control-btn:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+        .icon-control-btn.bell-active {
+            background: #10b981;
+            border-color: #6ee7b7;
+            color: #ffffff;
+        }
+        .icon-control-btn.settings-open {
+            background: #f59e0b;
+            border-color: #fde68a;
+            color: #0f172a;
+        }
+        .settings-panel {
+            display: none;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.98);
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 28px rgba(30, 41, 59, 0.1);
+        }
+        .settings-panel.visible {
+            display: block;
+        }
+        body.dark-mode .settings-panel {
+            background: rgba(15, 23, 42, 0.96);
+            border-color: #334155;
+            box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55);
+        }
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+        @media (max-width: 900px) {
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .settings-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        body.dark-mode .settings-box {
+            background: #172236;
+            border-color: #2a3b57;
+        }
+        .settings-box-title {
+            font-size: 13.5px;
+            font-weight: bold;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        body.dark-mode .settings-box-title {
+            color: #f1f5f9;
+        }
+        .provider-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+        .provider-btn {
+            padding: 8px 6px;
+            font-size: 12px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .provider-google {
+            background-color: #dc2626;
+        }
+        .provider-google:hover {
+            background-color: #b91c1c;
+        }
+        .provider-facebook {
+            background-color: #1d4ed8;
+        }
+        .provider-facebook:hover {
+            background-color: #1e40af;
+        }
+        .provider-phone {
+            background-color: #0d9488;
+        }
+        .provider-phone:hover {
+            background-color: #0f766e;
+        }
+        .auth-form-box {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        body.dark-mode .auth-form-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+        .otp-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 6px;
+        }
+        .otp-hint-banner {
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            color: #92400e;
+            border-radius: 8px;
+            padding: 7px 9px;
+            font-size: 11.5px;
+            font-weight: bold;
+        }
+        body.dark-mode .otp-hint-banner {
+            background: rgba(245, 158, 11, 0.16);
+            border-color: rgba(251, 191, 36, 0.4);
+            color: #fde68a;
+        }
+        .secondary-mini-btn {
+            background-color: #64748b;
+            padding: 7px 9px;
+            font-size: 11.5px;
+            white-space: nowrap;
+        }
+        .secondary-mini-btn:hover:not(:disabled) {
+            background-color: #475569;
+        }
+        .secondary-mini-btn:disabled {
+            background-color: #94a3b8;
+            opacity: 0.72;
+            cursor: not-allowed;
+        }
+        .auth-status-card {
+            background: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 12.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        body.dark-mode .auth-status-card {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(52, 211, 153, 0.4);
+            color: #a7f3d0;
+        }
+        .privacy-toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12.5px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+        body.dark-mode .privacy-toggle-row {
+            background: #0f172a;
+            border-color: #293548;
+        }
+        .privacy-toggle-row label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            margin: 0;
+            flex: 1;
+        }
+        .settings-feedback {
+            margin-top: 12px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            display: none;
+        }
+        body.dark-mode .settings-feedback {
+            background: rgba(37, 99, 235, 0.18);
+            border-color: rgba(96, 165, 250, 0.4);
+            color: #bfdbfe;
+        }
+        .engagement-card {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border: 1px solid #fcd34d;
+            border-radius: 12px;
+            padding: 13px 14px;
+            margin-bottom: 16px;
+        }
+        body.dark-mode .engagement-card {
+            background: linear-gradient(135deg, rgba(180, 83, 9, 0.22) 0%, rgba(120, 53, 15, 0.28) 100%);
+            border-color: rgba(251, 191, 36, 0.4);
+        }
+        .engagement-locked {
+            background: #f8fafc;
+            border: 1px dashed #94a3b8;
+            border-radius: 12px;
+            padding: 13px 14px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            font-size: 12.5px;
+            color: #475569;
+        }
+        body.dark-mode .engagement-locked {
+            background: #172236;
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+        .engagement-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .engagement-level-badge {
+            background: #d97706;
+            color: #ffffff;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .engagement-rank-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #92400e;
+        }
+        body.dark-mode .engagement-rank-title {
+            color: #fde68a;
+        }
+        .engagement-bar-bg {
+            width: 100%;
+            height: 13px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #f59e0b;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 7px;
+        }
+        body.dark-mode .engagement-bar-bg {
+            background: #0f172a;
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+        .engagement-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%);
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+        .engagement-sub-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #78350f;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        body.dark-mode .engagement-sub-row {
+            color: #fcd34d;
+        }
+        .badges-section {
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top: 1px dashed rgba(217, 119, 6, 0.45);
+        }
+        .badges-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #92400e;
+            margin-bottom: 7px;
+        }
+        body.dark-mode .badges-header {
+            color: #fde68a;
+        }
+        .badges-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .badge-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.15s ease;
+        }
+        .badge-item:hover {
+            transform: translateY(-1px);
+        }
+        .badge-item.unlocked {
+            background: #ffffff;
+            color: #78350f;
+            border-color: #f59e0b;
+            box-shadow: 0 2px 6px rgba(217, 119, 6, 0.14);
+        }
+        body.dark-mode .badge-item.unlocked {
+            background: rgba(245, 158, 11, 0.22);
+            color: #fef3c7;
+            border-color: rgba(251, 191, 36, 0.55);
+        }
+        .badge-item.locked {
+            background: rgba(148, 163, 184, 0.18);
+            color: #64748b;
+            border-color: rgba(148, 163, 184, 0.35);
+            opacity: 0.8;
+        }
+        body.dark-mode .badge-item.locked {
+            background: rgba(30, 41, 59, 0.65);
+            color: #94a3b8;
+            border-color: rgba(71, 85, 105, 0.45);
+        }
+        .badge-item.selected {
+            outline: 2px solid #d97706;
+            outline-offset: 1px;
+        }
+        .badge-detail-card {
+            margin-top: 9px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #fbbf24;
+            border-radius: 10px;
+            padding: 9px 11px;
+            font-size: 12px;
+            line-height: 1.65;
+            color: #451a03;
+        }
+        body.dark-mode .badge-detail-card {
+            background: rgba(15, 23, 42, 0.86);
+            border-color: rgba(251, 191, 36, 0.45);
+            color: #fef3c7;
+        }
+        .badge-detail-title {
+            font-weight: bold;
+            font-size: 12.5px;
+            margin-bottom: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .badge-perk-tag {
+            display: inline-block;
+            margin-top: 4px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            font-weight: 700;
+            font-size: 11.5px;
+        }
+        body.dark-mode .badge-perk-tag {
+            background: rgba(217, 119, 6, 0.25);
+            border-color: rgba(251, 191, 36, 0.5);
+            color: #fde68a;
+        }
+        .active-perks-bar {
+            margin-top: 9px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .perk-widget {
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 11.5px;
+            color: #78350f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        body.dark-mode .perk-widget {
+            background: rgba(15, 23, 42, 0.75);
+            border-color: rgba(251, 191, 36, 0.35);
+            color: #fde68a;
+        }
+        .perk-mini-action {
+            background: #d97706;
+            color: #ffffff;
+            padding: 4px 9px;
+            font-size: 11px;
+            border-radius: 6px;
+        }
+        .perk-mini-action:hover {
+            background: #b45309;
+        }
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 840px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.96);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 8px 24px rgba(30, 41, 59, 0.08);
+            transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+        }
+        body.dark-mode .card {
+            background: rgba(15, 23, 42, 0.94);
+            border-color: #293548;
+            box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+        }
+        .section-title {
+            margin: 0 0 14px 0;
+            font-size: 15px;
+            font-weight: bold;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        body.dark-mode .section-title {
+            color: #f1f5f9;
+        }
+        .section-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #2563eb;
+            display: inline-block;
+        }
+        .progress-wrapper {
+            margin-bottom: 16px;
+        }
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 7px;
+            color: #334155;
+        }
+        body.dark-mode .progress-header {
+            color: #cbd5e1;
+        }
+        .progress-container {
+            width: 100%;
+            height: 15px;
+            background-color: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        body.dark-mode .progress-container {
+            background-color: #1e293b;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: #f59e0b;
+            border-radius: 999px;
+            transition: width 0.35s ease, background-color 0.35s ease;
+        }
+        .difficulty-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .summary-chip {
+            text-align: center;
+            font-size: 12.5px;
+            font-weight: bold;
+            padding: 8px 6px;
+            border-radius: 10px;
+        }
+        .chip-hard {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+        }
+        body.dark-mode .chip-hard {
+            background-color: rgba(185, 28, 28, 0.2);
+            color: #fca5a5;
+            border-color: rgba(248, 113, 113, 0.35);
+        }
+        .chip-med {
+            background-color: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fcd34d;
+        }
+        body.dark-mode .chip-med {
+            background-color: rgba(180, 83, 9, 0.22);
+            color: #fcd34d;
+            border-color: rgba(251, 191, 36, 0.35);
+        }
+        .chip-easy {
+            background-color: #d1fae5;
+            color: #047857;
+            border: 1px solid #6ee7b7;
+        }
+        body.dark-mode .chip-easy {
+            background-color: rgba(4, 120, 87, 0.22);
+            color: #6ee7b7;
+            border-color: rgba(52, 211, 153, 0.35);
+        }
+        .time-summary-box {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 16px;
+            font-size: 12.5px;
+            color: #1e293b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        body.dark-mode .time-summary-box {
+            background: #162238;
+            border-color: #293b59;
+            color: #e2e8f0;
+        }
+        .time-highlight {
+            font-weight: bold;
+            color: #0369a1;
+        }
+        body.dark-mode .time-highlight {
+            color: #7dd3fc;
+        }
+        .form-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .input-row {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr auto auto;
+            gap: 8px;
+        }
+        .extra-row {
+            display: grid;
+            grid-template-columns: 105px 1.2fr auto;
+            gap: 8px;
+        }
+        @media (max-width: 640px) {
+            .input-row,
+            .extra-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        input[type="text"],
+        input[type="number"],
+        input[type="tel"],
+        input[type="email"] {
+            padding: 9px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 13px;
+            color: #0f172a;
+            background: #f8fafc;
+        }
+        body.dark-mode input[type="text"],
+        body.dark-mode input[type="number"],
+        body.dark-mode input[type="tel"],
+        body.dark-mode input[type="email"],
+        body.dark-mode select,
+        body.dark-mode input[type="date"] {
+            border-color: #334155;
+            color: #f1f5f9;
+            background: #1e293b;
+        }
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #2563eb;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        body.dark-mode input:focus,
+        body.dark-mode select:focus {
+            background: #0f172a;
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+        select, input[type="date"] {
+            padding: 9px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #f8fafc;
+            color: #0f172a;
+            font-size: 13px;
+        }
+        button {
+            padding: 9px 14px;
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+        button:hover:not(:disabled) {
+            background-color: #1d4ed8;
+        }
+        button:active:not(:disabled) {
+            transform: scale(0.99);
+        }
+        .search-filter-row {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .search-input {
+            flex: 1;
+            min-width: 160px;
+            padding: 8px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 13.5px;
+            background-color: #f8fafc;
+        }
+        .filter-select {
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 13px;
+            background-color: #f8fafc;
+            cursor: pointer;
+        }
+        .filter-btn {
+            background-color: #475569;
+            font-size: 12.5px;
+            padding: 8px 12px;
+        }
+        .filter-btn:hover {
+            background-color: #334155;
+        }
+        .filter-btn.active {
+            background-color: #e11d48;
+        }
+        .filter-btn.active:hover {
+            background-color: #be123c;
+        }
+        ul {
+            margin: 14px 0 0 0;
+            padding: 0;
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        li {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 11px 13px;
+            border-radius: 11px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        body.dark-mode li {
+            background: #172236;
+            border-color: #2a3b57;
+        }
+        li:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        body.dark-mode li:hover {
+            background: #1d2b44;
+            border-color: #3b5278;
+        }
+        li.mastered-li {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+        }
+        body.dark-mode li.mastered-li {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(52, 211, 153, 0.45);
+        }
+        li.mastered-li:hover {
+            background: #d1fae5;
+            border-color: #34d399;
+        }
+        .empty-msg {
+            text-align: center;
+            color: #64748b;
+            padding: 18px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 11px;
+            font-size: 13.5px;
+        }
+        body.dark-mode .empty-msg {
+            background: #172236;
+            border-color: #334155;
+            color: #94a3b8;
+        }
+        .task-main {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+        .task-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .lesson-title {
+            font-weight: bold;
+            color: #0f172a;
+            font-size: 14px;
+        }
+        body.dark-mode .lesson-title {
+            color: #f8fafc;
+        }
+        .subject-badge {
+            font-size: 11.5px;
+            background: #fef3c7;
+            color: #92400e;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: bold;
+        }
+        .duration-badge {
+            font-size: 11.5px;
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        body.dark-mode .duration-badge {
+            background: #1e293b;
+            color: #cbd5e1;
+            border-color: #334155;
+        }
+        .meta-badge {
+            font-size: 11.5px;
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .stage-badge {
+            font-size: 11.5px;
+            background: #ede9fe;
+            color: #5b21b6;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .due-badge {
+            font-size: 11.5px;
+            background: #ffe4e6;
+            color: #be123c;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: bold;
+        }
+        .mastered-badge {
+            font-size: 11.5px;
+            background: #d1fae5;
+            color: #047857;
+            border: 1px solid #6ee7b7;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-weight: bold;
+        }
+        .note-line {
+            font-size: 12px;
+            color: #475569;
+            background: #ffffff;
+            border-right: 3px solid #2563eb;
+            padding: 4px 9px;
+            border-radius: 5px;
+        }
+        body.dark-mode .note-line {
+            background: #0f172a;
+            color: #cbd5e1;
+            border-right-color: #60a5fa;
+        }
+        .task-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+        .reset-btn {
+            background-color: #f59e0b;
+            color: #1e293b;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .reset-btn:hover {
+            background-color: #d97706;
+        }
+        .delete-btn {
+            background-color: #ef4444;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .delete-btn:hover {
+            background-color: #dc2626;
+        }
+        .bulk-btn {
+            width: 100%;
+            background-color: #0891b2;
+            font-size: 13.5px;
+            padding: 11px 14px;
+        }
+        .bulk-btn:hover {
+            background-color: #0e7490;
+        }
+        .analyze-btn {
+            width: 100%;
+            margin-top: 10px;
+            background-color: #16a34a;
+            font-size: 14px;
+            padding: 12px 14px;
+        }
+        .analyze-btn:hover {
+            background-color: #15803d;
+        }
+        .backup-row {
+            margin-top: 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .export-btn {
+            background-color: #4f46e5;
+            font-size: 12.5px;
+            padding: 9px 10px;
+        }
+        .export-btn:hover {
+            background-color: #4338ca;
+        }
+        .import-btn {
+            background-color: #64748b;
+            font-size: 12.5px;
+            padding: 9px 10px;
+        }
+        .import-btn:hover {
+            background-color: #475569;
+        }
+        .clear-all-btn {
+            width: 100%;
+            margin-top: 8px;
+            background-color: #fff1f2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            font-size: 12.5px;
+            padding: 9px 10px;
+        }
+        body.dark-mode .clear-all-btn {
+            background-color: rgba(190, 18, 60, 0.16);
+            color: #fda4af;
+            border-color: rgba(251, 113, 133, 0.35);
+        }
+        .clear-all-btn:hover {
+            background-color: #ffe4e6;
+            color: #9f1239;
+        }
+        .result-box {
+            margin-top: 14px;
+            padding: 13px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            color: #14532d;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.85;
+            display: none;
+        }
+        body.dark-mode .result-box {
+            background: rgba(20, 83, 45, 0.32);
+            border-color: rgba(74, 222, 128, 0.35);
+            color: #bbf7d0;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgDoodleCanvas"></canvas>
+
+    <div id="celebrationToast" class="celebration-toast" role="status" aria-live="polite">
+        <div id="celebrationIcon" class="celebration-icon-ring">🎉</div>
+        <div class="celebration-body">
+            <div id="celebrationTitle" class="celebration-heading"></div>
+            <div id="celebrationSub" class="celebration-sub"></div>
+        </div>
+        <button type="button" class="celebration-close" onclick="hideCelebrationToast()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="app-shell">
+        <div class="top-banner">
+            <div>
+                <h2 id="bannerTitle">مساعد المذاكرة والمراجعة الذكية</h2>
+                <div id="bannerSubtitle" class="top-subtitle">جدولة بالتكرار المتباعد وترتيب الأولويات عبر Java و C++</div>
+                <div class="user-pill-row">
+                    <div class="user-pill">
+                        <span>👤</span>
+                        <span id="headerUserBadge">طالب • وضع زائر</span>
+                    </div>
+                    <div id="headerLevelBadge" class="level-pill" style="display: none;"></div>
+                </div>
+            </div>
+            <div class="banner-actions">
+                <button type="button" id="settingsToggleBtn" class="icon-control-btn" onclick="toggleSettingsPanel()">
+                    <span>⚙️</span>
+                    <span id="settingsBtnText">إعدادات الصفحة</span>
+                </button>
+                <button type="button" id="bellToggleBtn" class="icon-control-btn" onclick="toggleNotifications()">
+                    <span id="bellIcon">🔕</span>
+                    <span id="bellLabel">الإشعارات: متوقفة</span>
+                </button>
+                <button type="button" id="themeToggleBtn" class="icon-control-btn" onclick="toggleDarkMode()">
+                    <span id="themeIcon">🌙</span>
+                    <span id="themeLabel">وضع داكن</span>
+                </button>
+                <div class="banner-tag">1 → 3 → 7 → 14 يوم</div>
+            </div>
+        </div>
+
+        <div id="pomodoroCard" class="pomodoro-card">
+            <div class="pomodoro-main-row">
+                <div class="pomodoro-info">
+                    <span id="pomoModeLabel" class="pomodoro-mode-label">🍅 مؤقت المذاكرة (Pomodoro)</span>
+                    <span id="pomoTargetLabel" class="pomodoro-lesson-target">جلسة مراجعة عامة</span>
+                </div>
+
+                <div id="pomoClockDisplay" class="pomodoro-clock-readout">25:00</div>
+
+                <div class="pomodoro-controls">
+                    <button type="button" id="pomoStartBtn" class="pomo-start-btn" onclick="startPomodoroTimer()">▶ بدء</button>
+                    <button type="button" id="pomoPauseBtn" class="pomo-pause-btn" onclick="pausePomodoroTimer()">⏸ إيقاف</button>
+                    <button type="button" id="pomoResetBtn" class="pomo-reset-btn" onclick="resetPomodoroTimer()">↺ إعادة</button>
+                </div>
+            </div>
+
+            <div class="pomodoro-presets">
+                <div class="preset-group">
+                    <button type="button" class="preset-chip-btn" onclick="applyTimerPreset(25, 'pomodoro')">25 د Pomodoro</button>
+                    <button type="button" class="preset-chip-btn" onclick="applyTimerPreset(5, 'shortBreak')">5 د راحة</button>
+                    <button type="button" class="preset-chip-btn" onclick="applyTimerPreset(15, 'longBreak')">15 د راحة طويلة</button>
+                </div>
+                <div class="custom-min-wrap">
+                    <span id="pomoCustomLabel">مدة مخصصة (د):</span>
+                    <input type="number" id="pomoCustomMinutes" class="custom-min-input" min="1" max="240" value="25">
+                    <button type="button" id="pomoApplyCustomBtn" class="preset-chip-btn" onclick="applyCustomPomodoroMinutes()">تطبيق</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="dailyDigestCard" class="daily-digest-card" style="display: none;">
+            <div class="digest-top">
+                <div class="digest-title-group">
+                    <span id="digestHeading" class="digest-heading">📌 ملخص دروس اليوم المستحقة</span>
+                    <span id="digestCountPill" class="digest-stat-pill">0 درس • 0 دقيقة</span>
+                </div>
+                <div class="digest-actions">
+                    <button type="button" id="digestFocusBtn" class="digest-filter-btn" onclick="focusDueLessonsFromDigest()">عرض المستحقة الآن</button>
+                    <button type="button" id="digestDismissBtn" class="digest-hide-btn" onclick="dismissDailyDigest()">إخفاء</button>
+                </div>
+            </div>
+            <div id="digestChipsContainer" class="digest-chips"></div>
+            <div id="digestEmptyNote" class="digest-empty-note" style="display: none;"></div>
+        </div>
+
+        <div id="settingsPanel" class="settings-panel">
+            <div class="section-title" style="margin-bottom: 12px;">
+                <span class="section-dot" style="background:#f59e0b;"></span>
+                <span id="settingsPanelHeading">إعدادات الصفحة والحساب والخصوصية</span>
+            </div>
+
+            <div class="settings-grid">
+                <div class="settings-box">
+                    <div class="settings-box-title">
+                        <span id="langSecTitle">🌐 اللغة وتسجيل الدخول</span>
+                    </div>
+
+                    <div>
+                        <select id="languageSelect" onchange="changeLanguage(this.value)" style="width: 100%;">
+                            <option value="ar">العربية (RTL)</option>
+                            <option value="en">English (LTR)</option>
+                        </select>
+                    </div>
+
+                    <div id="authLoggedOutBox">
+                        <div style="font-size: 12px; margin-bottom: 6px; font-weight: 600;" id="loginProvidersLabel">تسجيل الدخول عبر:</div>
+                        <div class="provider-buttons">
+                            <button type="button" class="provider-btn provider-google" onclick="openLoginProvider('google')">Google</button>
+                            <button type="button" class="provider-btn provider-facebook" onclick="openLoginProvider('facebook')">Facebook</button>
+                            <button type="button" class="provider-btn provider-phone" onclick="openLoginProvider('phone')">رقم الهاتف</button>
+                        </div>
+
+                        <div id="providerFormBox" class="auth-form-box" style="display: none; margin-top: 8px;">
+                            <div id="providerFormTitle" style="font-size: 12px; font-weight: bold;"></div>
+                            <input type="text" id="authAccountInput" placeholder="البريد الإلكتروني أو رقم الهاتف...">
+                            <button type="button" id="confirmLoginBtn" onclick="confirmProviderLogin()" style="padding: 7px 10px; font-size: 12px;">تأكيد الدخول</button>
+
+                            <div id="otpStepBox" style="display: none; flex-direction: column; gap: 7px; margin-top: 4px;">
+                                <div id="otpDemoNotice" class="otp-hint-banner"></div>
+                                <div class="otp-row">
+                                    <input type="text" id="otpCodeInput" maxlength="6" inputmode="numeric" placeholder="أدخل رمز OTP (6 أرقام)">
+                                    <button type="button" class="secondary-mini-btn" id="resendOtpBtn" onclick="handleResendOtpClick()">إعادة إرسال</button>
+                                </div>
+                                <button type="button" id="verifyOtpBtn" onclick="verifyPhoneOtpAndLogin()" style="background: #16a34a; padding: 7px 10px; font-size: 12px;">تحقق من OTP وإتمام الدخول</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="authLoggedInBox" class="auth-status-card" style="display: none;">
+                        <div>
+                            <div style="font-weight: bold;" id="activeAuthProviderText"></div>
+                            <div id="activeAuthAccountText" style="font-size: 11.5px;"></div>
+                        </div>
+                        <button type="button" onclick="logoutAccount()" style="background: #ef4444; padding: 6px 10px; font-size: 11.5px;" id="logoutBtnText">تسجيل خروج</button>
+                    </div>
+                </div>
+
+                <div class="settings-box">
+                    <div class="settings-box-title">
+                        <span id="usernameSecTitle">🪪 إعدادات اسم المستخدم</span>
+                    </div>
+                    <input type="text" id="usernameInput" placeholder="اكتب اسم المستخدم...">
+                    <button type="button" id="saveUsernameBtn" onclick="saveUsernameSetting()" style="padding: 8px 12px; font-size: 12.5px;">حفظ اسم المستخدم</button>
+                    <div id="usernamePreviewHint" style="font-size: 11.5px; opacity: 0.85;"></div>
+                </div>
+
+                <div class="settings-box">
+                    <div class="settings-box-title">
+                        <span id="privacySecTitle">🔒 إعدادات الخصوصية</span>
+                    </div>
+
+                    <div class="privacy-toggle-row">
+                        <label>
+                            <input type="checkbox" id="hideUsernameCheck" onchange="updatePrivacySettings()">
+                            <span id="hideUsernameLabel">إخفاء اسم المستخدم في الشريط العلوي</span>
+                        </label>
+                    </div>
+
+                    <div class="privacy-toggle-row">
+                        <label>
+                            <input type="checkbox" id="hideNotesCheck" onchange="updatePrivacySettings()">
+                            <span id="hideNotesLabel">إخفاء الملاحظات الخاصة في قائمة الدروس</span>
+                        </label>
+                    </div>
+
+                    <div class="privacy-toggle-row">
+                        <label>
+                            <input type="checkbox" id="maskAccountCheck" onchange="updatePrivacySettings()">
+                            <span id="maskAccountLabel">إخفاء بيانات الحساب في لوحة الإعدادات</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="settingsFeedback" class="settings-feedback"></div>
+        </div>
+
+        <div class="workspace-grid">
+            <div class="card">
+                <div class="section-title">
+                    <span class="section-dot"></span>
+                    <span id="lessonsSectionTitle">إضافة وإدارة الدروس</span>
+                </div>
+
+                <div class="form-grid">
+                    <div class="input-row">
+                        <input type="text" id="taskInput" placeholder="اكتب اسم الدرس أو المحاضرة...">
+                        <input type="text" id="subjectInput" placeholder="المادة (مثال: فيزياء)">
+                        <select id="difficultySelect">
+                            <option value="HARD">صعب</option>
+                            <option value="MED" selected>متوسط</option>
+                            <option value="EASY">سهل</option>
+                        </select>
+                        <input type="date" id="dateInput">
+                    </div>
+
+                    <div class="extra-row">
+                        <input type="number" id="durationInput" min="5" max="300" step="5" value="20" title="المدة المتوقعة للمراجعة بالدقائق">
+                        <input type="text" id="noteInput" placeholder="نقطة مهمة أو مسألة تذكير (اختياري)...">
+                        <button type="button" id="addTaskBtn" onclick="addTask()">إضافة</button>
+                    </div>
+                </div>
+
+                <div class="search-filter-row">
+                    <input type="text" id="searchInput" class="search-input" placeholder="ابحث باسم الدرس أو المادة..." oninput="renderTasks()">
+                    <select id="difficultyFilter" class="filter-select" onchange="renderTasks()">
+                        <option value="ALL">كل المستويات</option>
+                        <option value="HARD">صعب فقط</option>
+                        <option value="MED">متوسط فقط</option>
+                        <option value="EASY">سهل فقط</option>
+                    </select>
+                    <button type="button" id="filterToggleBtn" class="filter-btn" onclick="toggleFilter()">المستحقة الآن فقط</button>
+                </div>
+
+                <ul id="taskList"></ul>
+            </div>
+
+            <div class="card">
+                <div class="section-title">
+                    <span class="section-dot" style="background:#16a34a;"></span>
+                    <span id="dashboardSectionTitle">لوحة المتابعة والتحليل</span>
+                </div>
+
+                <div id="engagementLockedBox" class="engagement-locked">
+                    <div style="font-weight: bold;" id="engagementLockedTitle">🔒 مستوى العضو واهتمامه بالبرنامج</div>
+                    <div id="engagementLockedDesc">سجّل الدخول من إعدادات الصفحة لتفعيل شريط التقدم والأوسمة ومزايا المستويات ورفع مستواك تلقائياً كل 5 دروس منجزة.</div>
+                    <button type="button" id="unlockLoginBtn" onclick="openSettingsForLogin()" style="background: #d97706; padding: 7px 11px; font-size: 12px; align-self: flex-start;">تسجيل الدخول لتفعيل المستوى</button>
+                </div>
+
+                <div id="engagementActiveBox" class="engagement-card" style="display: none;">
+                    <div class="engagement-top-row">
+                        <span id="engagementTitleLabel" class="engagement-rank-title">⭐ مستوى الاهتمام والإنجاز</span>
+                        <span id="engagementLevelBadge" class="engagement-level-badge">المستوى 1 • مبتدئ مهتم</span>
+                    </div>
+                    <div class="engagement-bar-bg">
+                        <div id="engagementProgressBar" class="engagement-bar-fill"></div>
+                    </div>
+                    <div class="engagement-sub-row">
+                        <span id="engagementStepText">تقدم المستوى الحالي: 0 / 5 دروس (0%)</span>
+                        <span id="engagementTotalText">إجمالي المنجز: 0 درس</span>
+                    </div>
+
+                    <div class="badges-section">
+                        <div class="badges-header">
+                            <span id="badgesSectionTitle">🏅 أوسمة المستويات ومزاياها</span>
+                            <span id="badgesCountText">1 / 5</span>
+                        </div>
+                        <div id="badgesList" class="badges-grid"></div>
+                        <div id="badgeDetailCard" class="badge-detail-card"></div>
+                    </div>
+
+                    <div id="activePerksBar" class="active-perks-bar"></div>
+                </div>
+
+                <div class="progress-wrapper">
+                    <div class="progress-header">
+                        <span id="masteryLabel">تقدم مراحل الإتقان</span>
+                        <span id="progressText">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div id="progressBar" class="progress-bar"></div>
+                    </div>
+                </div>
+
+                <div class="difficulty-summary">
+                    <span id="hardCountBadge" class="summary-chip chip-hard">صعب: 0</span>
+                    <span id="medCountBadge" class="summary-chip chip-med">متوسط: 0</span>
+                    <span id="easyCountBadge" class="summary-chip chip-easy">سهل: 0</span>
+                </div>
+
+                <div class="time-summary-box">
+                    <span><span id="dueTimeLabel">وقت المستحق الآن:</span> <span id="dueMinutesText" class="time-highlight">0 دقيقة</span></span>
+                    <span><span id="totalTimeLabel">الإجمالي:</span> <span id="totalMinutesText" class="time-highlight">0 دقيقة</span></span>
+                </div>
+
+                <button type="button" id="checkAllDueBtn" class="bulk-btn" onclick="checkAllDueTasks()">تحديد كل الدروس المستحقة الآن دفعة واحدة</button>
+                <button type="button" id="sendBackendBtn" class="analyze-btn" onclick="sendToBackend()">حفظ وترقية المراجعات عبر Java و C++</button>
+
+                <div class="backup-row">
+                    <button type="button" id="exportJsonBtn" class="export-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
+                    <button type="button" id="importJsonBtn" class="import-btn" onclick="triggerImportJson()">استيراد نسخة JSON</button>
+                </div>
+                <button type="button" id="clearAllBtn" class="clear-all-btn" onclick="clearAllTasks()">مسح كل الدروس</button>
+                <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="importBackupJson(event)">
+
+                <div id="serverResult" class="result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const LEVEL_BADGES = [
+            {
+                level: 1,
+                icon: "🌱",
+                ar: "وسام البداية المهتمة",
+                en: "Curious Starter Badge",
+                descAr: "يُفتح فور تسجيل الدخول وبدء رحلة تنظيم المذاكرة بالتكرار المتباعد.",
+                descEn: "Unlocked right after signing in to start your spaced-repetition study journey.",
+                perkAr: "تفعيل شريط المستويات وحفظ سجل الإنجاز الشخصي",
+                perkEn: "Unlocks level bar and personal progress tracking"
+            },
+            {
+                level: 2,
+                icon: "🔥",
+                ar: "وسام المثابرة اليومية",
+                en: "Daily Persistence Badge",
+                descAr: "يُمنح بعد إتمام 5 دروس بنجاح وإثبات الاستمرارية في المراجعة.",
+                descEn: "Awarded after completing 5 lessons and proving consistent study momentum.",
+                perkAr: "اقتراح تلقائي لأقصر درس مستحق للمراجعة اليوم",
+                perkEn: "Auto-suggests the shortest due lesson to finish quickly"
+            },
+            {
+                level: 3,
+                icon: "🎯",
+                ar: "وسام الالتزام المتفوق",
+                en: "Focused Achiever Badge",
+                descAr: "يُمنح عند الوصول إلى 10 دروس منجزة والالتزام بمواعيد التكرار.",
+                descEn: "Awarded upon reaching 10 completed lessons with steady review discipline.",
+                perkAr: "زر تصفية سريع لاصطياد الدروس الصعبة فوراً",
+                perkEn: "Quick-filter button to target Hard lessons immediately"
+            },
+            {
+                level: 4,
+                icon: "🧠",
+                ar: "وسام خبير المراجعة",
+                en: "Review Master Badge",
+                descAr: "يُفتح بعد إتمام 15 درساً وإتقان التعامل مع فترات التثبيت الطويلة.",
+                descEn: "Unlocked at 15 completed lessons after mastering long retention intervals.",
+                perkAr: "مؤشر إحصائي مباشر لنسبة الإتقان الكامل (4/4)",
+                perkEn: "Live stat indicator for full mastery rate (4/4)"
+            },
+            {
+                level: 5,
+                icon: "👑",
+                ar: "وسام أسطورة الإتقان",
+                en: "Mastery Crown Badge",
+                descAr: "أعلى أوسمة البرنامج؛ يُفتح عند إتمام 20 درساً أو أكثر.",
+                descEn: "The highest app honor; unlocked upon completing 20 or more lessons.",
+                perkAr: "تاج الأسطورة الذهبي المتوهج في الشريط العلوي",
+                perkEn: "Glowing golden Legend Crown in the top header"
+            }
+        ];
+
+        const i18n = {
+            ar: {
+                dir: "rtl",
+                pageTitle: "مساعد المذاكرة والمراجعة الذكية",
+                bannerTitle: "مساعد المذاكرة والمراجعة الذكية",
+                bannerSubtitle: "جدولة بالتكرار المتباعد وترتيب الأولويات عبر Java و C++",
+                guestBadge: "وضع زائر",
+                settingsBtn: "إعدادات الصفحة",
+                notifOn: "الإشعارات: مفعّلة",
+                notifOff: "الإشعارات: متوقفة",
+                darkModeBtn: "وضع داكن",
+                lightModeBtn: "وضع نهاري",
+                pomoModeTitle: "🍅 مؤقت المذاكرة (Pomodoro)",
+                pomoShortBreak: "☕ استراحة قصيرة (5 د)",
+                pomoLongBreak: "🌿 استراحة طويلة (15 د)",
+                pomoGeneralSession: "جلسة مراجعة عامة",
+                pomoLessonPrefix: "الدرس:",
+                pomoStartBtn: "▶ بدء",
+                pomoPauseBtn: "⏸ إيقاف",
+                pomoResetBtn: "↺ إعادة",
+                pomoCustomLabel: "مدة مخصصة (د):",
+                pomoApplyBtn: "تطبيق",
+                pomoBtnShort: "⏱️ مؤقت",
+                pomoFinishedMsg: "⏰ انتهت جلسة المؤقت! خذ استراحة قصيرة أو ابدأ درساً جديداً.",
+                digestHeading: "📌 ملخص دروس اليوم المستحقة",
+                digestFocusBtn: "عرض المستحقة الآن",
+                digestHideBtn: "إخفاء",
+                digestLessonWord: "درس",
+                digestLessonsWord: "دروس",
+                digestClearedMsg: "✅ ممتاز! لا توجد دروس مستحقة للمراجعة اليوم.",
+                digestMoreSuffix: "دروس أخرى",
+                settingsHeading: "إعدادات الصفحة والحساب والخصوصية",
+                langSecTitle: "🌐 اللغة وتسجيل الدخول",
+                loginProvidersLabel: "تسجيل الدخول عبر:",
+                confirmLogin: "تأكيد الدخول",
+                sendOtpBtn: "إرسال رمز OTP",
+                resendOtpBtn: "إعادة إرسال",
+                resendCooldownPrefix: "إعادة الإرسال بعد",
+                secUnit: "ث",
+                verifyOtpBtn: "تحقق من OTP وإتمام الدخول",
+                otpPlaceholder: "أدخل رمز OTP (6 أرقام)",
+                logoutBtn: "تسجيل خروج",
+                usernameSecTitle: "🪪 إعدادات اسم المستخدم",
+                usernamePlaceholder: "اكتب اسم المستخدم...",
+                saveUsernameBtn: "حفظ اسم المستخدم",
+                privacySecTitle: "🔒 إعدادات الخصوصية",
+                hideUsernameLabel: "إخفاء اسم المستخدم في الشريط العلوي",
+                hideNotesLabel: "إخفاء الملاحظات الخاصة في قائمة الدروس",
+                maskAccountLabel: "إخفاء بيانات الحساب في لوحة الإعدادات",
+                lessonsSectionTitle: "إضافة وإدارة الدروس",
+                taskPlaceholder: "اكتب اسم الدرس أو المحاضرة...",
+                subjectPlaceholder: "المادة (مثال: فيزياء)",
+                notePlaceholder: "نقطة مهمة أو مسألة تذكير (اختياري)...",
+                addBtn: "إضافة",
+                searchPlaceholder: "ابحث باسم الدرس أو المادة...",
+                filterDueOnly: "المستحقة الآن فقط",
+                filterShowAll: "عرض كل الدروس",
+                dashboardSectionTitle: "لوحة المتابعة والتحليل",
+                engagementLockedTitle: "🔒 مستوى العضو واهتمامه بالبرنامج",
+                engagementLockedDesc: "سجّل الدخول من إعدادات الصفحة لتفعيل شريط التقدم والأوسمة ومزايا المستويات ورفع مستواك تلقائياً كل 5 دروس منجزة.",
+                unlockLoginBtn: "تسجيل الدخول لتفعيل المستوى",
+                engagementTitleLabel: "⭐ مستوى الاهتمام والإنجاز",
+                badgesSectionTitle: "🏅 أوسمة المستويات ومزاياها",
+                levelWord: "المستوى",
+                unlockedStatus: "مفتوح الآن",
+                lockedStatus: "مقفل • يتطلب",
+                lessonsUnit: "دروس",
+                perkPrefix: "الميزة:",
+                ranks: ["مبتدئ مهتم", "مثابر نشط", "متفوق ملتزم", "خبير المراجعة", "أسطورة الإتقان"],
+                masteryLabel: "تقدم مراحل الإتقان",
+                dueTimeLabel: "وقت المستحق الآن:",
+                totalTimeLabel: "الإجمالي:",
+                checkAllDueBtn: "تحديد كل الدروس المستحقة الآن دفعة واحدة",
+                sendBackendBtn: "حفظ وترقية المراجعات عبر Java و C++",
+                exportJsonBtn: "تصدير نسخة JSON",
+                importJsonBtn: "استيراد نسخة JSON",
+                clearAllBtn: "مسح كل الدروس",
+                hardWord: "صعب",
+                medWord: "متوسط",
+                easyWord: "سهل",
+                minuteWord: "دقيقة",
+                minuteShort: "د",
+                dayShort: "ي",
+                dueBadge: "مستحق الآن",
+                masteredBadge: "متقن 4/4",
+                resetBtn: "إعادة ضبط",
+                deleteBtn: "حذف",
+                hiddenNoteMsg: "ملاحظة مخفية وفق إعدادات الخصوصية",
+                hiddenAccountMsg: "بيانات الحساب مخفية بوضع الخصوصية",
+                emptyFilterMsg: "لا توجد دروس تطابق شروط البحث والفلترة الحالية."
+            },
+            en: {
+                dir: "ltr",
+                pageTitle: "Smart Study & Spaced Repetition Assistant",
+                bannerTitle: "Smart Study & Spaced Repetition Assistant",
+                bannerSubtitle: "Spaced repetition scheduling and priority sorting via Java & C++",
+                guestBadge: "Guest Mode",
+                settingsBtn: "Page Settings",
+                notifOn: "Notifications: ON",
+                notifOff: "Notifications: OFF",
+                darkModeBtn: "Dark Mode",
+                lightModeBtn: "Light Mode",
+                pomoModeTitle: "🍅 Study Timer (Pomodoro)",
+                pomoShortBreak: "☕ Short Break (5m)",
+                pomoLongBreak: "🌿 Long Break (15m)",
+                pomoGeneralSession: "General study session",
+                pomoLessonPrefix: "Lesson:",
+                pomoStartBtn: "▶ Start",
+                pomoPauseBtn: "⏸ Pause",
+                pomoResetBtn: "↺ Reset",
+                pomoCustomLabel: "Custom (min):",
+                pomoApplyBtn: "Apply",
+                pomoBtnShort: "⏱️ Timer",
+                pomoFinishedMsg: "⏰ Timer finished! Take a short break or start another lesson.",
+                digestHeading: "📌 Today's Due Lessons Digest",
+                digestFocusBtn: "Show Due Now",
+                digestHideBtn: "Hide",
+                digestLessonWord: "lesson",
+                digestLessonsWord: "lessons",
+                digestClearedMsg: "✅ Great! No lessons are due for review today.",
+                digestMoreSuffix: "more",
+                settingsHeading: "Page, Account & Privacy Settings",
+                langSecTitle: "🌐 Language & Sign In",
+                loginProvidersLabel: "Sign in with:",
+                confirmLogin: "Confirm Sign In",
+                sendOtpBtn: "Send OTP Code",
+                resendOtpBtn: "Resend",
+                resendCooldownPrefix: "Resend in",
+                secUnit: "s",
+                verifyOtpBtn: "Verify OTP & Sign In",
+                otpPlaceholder: "Enter 6-digit OTP code",
+                logoutBtn: "Sign Out",
+                usernameSecTitle: "🪪 Username Settings",
+                usernamePlaceholder: "Enter username...",
+                saveUsernameBtn: "Save Username",
+                privacySecTitle: "🔒 Privacy Settings",
+                hideUsernameLabel: "Hide username in the top banner",
+                hideNotesLabel: "Hide private notes in lesson cards",
+                maskAccountLabel: "Mask account details in settings",
+                lessonsSectionTitle: "Add & Manage Lessons",
+                taskPlaceholder: "Enter lesson or lecture title...",
+                subjectPlaceholder: "Subject (e.g. Physics)",
+                notePlaceholder: "Key point or reminder note (optional)...",
+                addBtn: "Add",
+                searchPlaceholder: "Search by lesson or subject...",
+                filterDueOnly: "Due Now Only",
+                filterShowAll: "Show All Lessons",
+                dashboardSectionTitle: "Progress & Analytics",
+                engagementLockedTitle: "🔒 Member Level & App Engagement",
+                engagementLockedDesc: "Sign in via Page Settings to unlock the level bar, badges, level perks, and level up every 5 completed lessons.",
+                unlockLoginBtn: "Sign In to Unlock Level",
+                engagementTitleLabel: "⭐ Engagement & Achievement Level",
+                badgesSectionTitle: "🏅 Level Badges & Perks",
+                levelWord: "Level",
+                unlockedStatus: "Unlocked",
+                lockedStatus: "Locked • Requires",
+                lessonsUnit: "lessons",
+                perkPrefix: "Perk:",
+                ranks: ["Interested Starter", "Active Learner", "Dedicated Achiever", "Review Expert", "Mastery Legend"],
+                masteryLabel: "Mastery Progress",
+                dueTimeLabel: "Due Now Time:",
+                totalTimeLabel: "Total Time:",
+                checkAllDueBtn: "Check All Due Lessons at Once",
+                sendBackendBtn: "Save & Upgrade Reviews via Java & C++",
+                exportJsonBtn: "Export JSON Backup",
+                importJsonBtn: "Import JSON Backup",
+                clearAllBtn: "Clear All Lessons",
+                hardWord: "Hard",
+                medWord: "Medium",
+                easyWord: "Easy",
+                minuteWord: "min",
+                minuteShort: "m",
+                dayShort: "d",
+                dueBadge: "Due Now",
+                masteredBadge: "Mastered 4/4",
+                resetBtn: "Reset",
+                deleteBtn: "Delete",
+                hiddenNoteMsg: "Note hidden due to privacy settings",
+                hiddenAccountMsg: "Account details masked by privacy setting",
+                emptyFilterMsg: "No lessons match the current search or filter criteria."
+            }
+        };
+
+        let isDarkMode = false;
+        let notificationsEnabled = false;
+        let lastNotifiedSignature = "";
+        let currentLang = "ar";
+        let selectedProvider = "google";
+        let pendingOtpCode = "";
+        let pendingPhoneNumber = "";
+        let otpCooldownSeconds = 0;
+        let otpCooldownTimerId = null;
+        let lastKnownUserLevel = 1;
+        let selectedBadgeLevel = 1;
+        let celebrationToastTimerId = null;
+        let confettiParticles = [];
+        let confettiAnimFrameId = null;
+        let digestDismissedForToday = false;
+        let pomoMode = "pomodoro";
+        let pomoDurationSeconds = 25 * 60;
+        let pomoRemainingSeconds = 25 * 60;
+        let pomoRunning = false;
+        let pomoEndTimestamp = null;
+        let pomoIntervalId = null;
+        let pomoActiveLessonTitle = "";
+        let authSession = {
+            loggedIn: false,
+            provider: "",
+            account: ""
+        };
+        let userProfile = {
+            username: ""
+        };
+        let privacySettings = {
+            hideUsername: false,
+            hideNotes: false,
+            maskAccount: false
+        };
+
+        const intervals = [1, 3, 7, 14];
+        let tasks = [];
+        let showOnlyDue = false;
+
+        function tStr(key) {
+            const dict = i18n[currentLang] || i18n.ar;
+            return dict[key] !== undefined ? dict[key] : i18n.ar[key];
+        }
+
+        function formatSecondsAsClock(totalSecs) {
+            const safeSecs = Math.max(0, Math.floor(totalSecs));
+            const mins = Math.floor(safeSecs / 60);
+            const secs = safeSecs % 60;
+            return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+        }
+
+        function playTimerChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const notes = [523.25, 659.25, 783.99];
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.value = freq;
+                    const start = ctx.currentTime + idx * 0.16;
+                    gain.gain.setValueAtTime(0.08, start);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.36);
+                });
+            } catch (e) {}
+        }
+
+        function updatePomodoroUI() {
+            const clockEl = document.getElementById("pomoClockDisplay");
+            const modeEl = document.getElementById("pomoModeLabel");
+            const targetEl = document.getElementById("pomoTargetLabel");
+            if (!clockEl) return;
+
+            clockEl.textContent = formatSecondsAsClock(pomoRemainingSeconds);
+
+            if (pomoMode === "shortBreak") {
+                modeEl.textContent = tStr("pomoShortBreak");
+            } else if (pomoMode === "longBreak") {
+                modeEl.textContent = tStr("pomoLongBreak");
+            } else {
+                modeEl.textContent = tStr("pomoModeTitle");
+            }
+
+            if (pomoActiveLessonTitle) {
+                targetEl.textContent = tStr("pomoLessonPrefix") + " " + pomoActiveLessonTitle;
+            } else {
+                targetEl.textContent = tStr("pomoGeneralSession");
+            }
+
+            document.getElementById("pomoStartBtn").textContent = tStr("pomoStartBtn");
+            document.getElementById("pomoPauseBtn").textContent = tStr("pomoPauseBtn");
+            document.getElementById("pomoResetBtn").textContent = tStr("pomoResetBtn");
+            document.getElementById("pomoCustomLabel").textContent = tStr("pomoCustomLabel");
+            document.getElementById("pomoApplyCustomBtn").textContent = tStr("pomoApplyBtn");
+        }
+
+        function stopPomodoroInterval() {
+            if (pomoIntervalId !== null) {
+                clearInterval(pomoIntervalId);
+                pomoIntervalId = null;
+            }
+        }
+
+        function handlePomodoroComplete() {
+            pomoRunning = false;
+            pomoEndTimestamp = null;
+            stopPomodoroInterval();
+            pomoRemainingSeconds = 0;
+            updatePomodoroUI();
+            playTimerChime();
+
+            const resultDiv = document.getElementById("serverResult");
+            resultDiv.style.display = "block";
+            resultDiv.textContent = tStr("pomoFinishedMsg");
+
+            if (notificationsEnabled && ("Notification" in window) && Notification.permission === "granted") {
+                try {
+                    new Notification(tStr("pomoModeTitle"), { body: tStr("pomoFinishedMsg") });
+                } catch (e) {}
+            }
+        }
+
+        function tickPomodoro() {
+            if (!pomoRunning || !pomoEndTimestamp) return;
+            const left = Math.ceil((pomoEndTimestamp - Date.now()) / 1000);
+            if (left <= 0) {
+                handlePomodoroComplete();
+            } else {
+                pomoRemainingSeconds = left;
+                updatePomodoroUI();
+            }
+        }
+
+        function startPomodoroTimer() {
+            if (pomoRunning) return;
+            if (pomoRemainingSeconds <= 0) {
+                pomoRemainingSeconds = pomoDurationSeconds;
+            }
+            pomoRunning = true;
+            pomoEndTimestamp = Date.now() + pomoRemainingSeconds * 1000;
+            stopPomodoroInterval();
+            pomoIntervalId = setInterval(tickPomodoro, 500);
+            updatePomodoroUI();
+        }
+
+        function pausePomodoroTimer() {
+            if (!pomoRunning) return;
+            tickPomodoro();
+            pomoRunning = false;
+            pomoEndTimestamp = null;
+            stopPomodoroInterval();
+            updatePomodoroUI();
+        }
+
+        function resetPomodoroTimer() {
+            pomoRunning = false;
+            pomoEndTimestamp = null;
+            stopPomodoroInterval();
+            pomoRemainingSeconds = pomoDurationSeconds;
+            updatePomodoroUI();
+        }
+
+        function applyTimerPreset(minutes, modeKey = "pomodoro") {
+            const safeMins = Math.min(Math.max(parseInt(minutes, 10) || 25, 1), 240);
+            pomoRunning = false;
+            pomoEndTimestamp = null;
+            stopPomodoroInterval();
+            pomoMode = modeKey;
+            pomoDurationSeconds = safeMins * 60;
+            pomoRemainingSeconds = pomoDurationSeconds;
+            document.getElementById("pomoCustomMinutes").value = safeMins;
+            updatePomodoroUI();
+        }
+
+        function applyCustomPomodoroMinutes() {
+            const val = parseInt(document.getElementById("pomoCustomMinutes").value, 10);
+            if (isNaN(val) || val < 1) return;
+            applyTimerPreset(val, "pomodoro");
+        }
+
+        function startLessonTimer(index) {
+            const lesson = tasks[index];
+            if (!lesson) return;
+            const mins = (!isNaN(parseInt(lesson.duration, 10)) && parseInt(lesson.duration, 10) > 0)
+                ? parseInt(lesson.duration, 10)
+                : 20;
+            pomoActiveLessonTitle = lesson.text;
+            applyTimerPreset(mins, "pomodoro");
+            startPomodoroTimer();
+            const card = document.getElementById("pomodoroCard");
+            if (card) {
+                card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+        }
+
+        function dismissDailyDigest() {
+            digestDismissedForToday = true;
+            try {
+                localStorage.setItem("studyDigestDismissedDate", getTodayStr());
+            } catch (e) {}
+            renderDailyDigest();
+        }
+
+        function focusDueLessonsFromDigest() {
+            if (!showOnlyDue) {
+                toggleFilter();
+            }
+            const listEl = document.getElementById("taskList");
+            if (listEl) {
+                listEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+        }
+
+        function renderDailyDigest() {
+            const card = document.getElementById("dailyDigestCard");
+            const countPill = document.getElementById("digestCountPill");
+            const chipsBox = document.getElementById("digestChipsContainer");
+            const emptyNote = document.getElementById("digestEmptyNote");
+            if (!card) return;
+
+            if (digestDismissedForToday || tasks.length === 0) {
+                card.style.display = "none";
+                return;
+            }
+
+            card.style.display = "block";
+            const dueList = getDueTasks();
+            const dueMins = dueList.reduce((acc, item) => {
+                const m = parseInt(item.duration, 10);
+                return acc + ((!isNaN(m) && m > 0) ? m : 20);
+            }, 0);
+
+            const lessonWord = dueList.length === 1 ? tStr("digestLessonWord") : tStr("digestLessonsWord");
+            countPill.textContent = dueList.length + " " + lessonWord + " • " + dueMins + " " + tStr("minuteWord");
+
+            chipsBox.innerHTML = "";
+            if (dueList.length === 0) {
+                emptyNote.style.display = "block";
+                emptyNote.textContent = tStr("digestClearedMsg");
+                return;
+            }
+
+            emptyNote.style.display = "none";
+            dueList.slice(0, 5).forEach(item => {
+                const chip = document.createElement("span");
+                chip.className = "digest-lesson-chip";
+                const mins = (!isNaN(parseInt(item.duration, 10)) && parseInt(item.duration, 10) > 0) ? parseInt(item.duration, 10) : 20;
+                const subjPart = (item.subject && item.subject.trim() !== "") ? " [" + item.subject.trim() + "]" : "";
+                chip.textContent = item.text + subjPart + " (" + mins + tStr("minuteShort") + ")";
+                chipsBox.appendChild(chip);
+            });
+
+            if (dueList.length > 5) {
+                const moreChip = document.createElement("span");
+                moreChip.className = "digest-lesson-chip";
+                moreChip.textContent = "+" + (dueList.length - 5) + " " + tStr("digestMoreSuffix");
+                chipsBox.appendChild(moreChip);
+            }
+        }
+
+        function getRankTitleForLevel(level) {
+            const ranks = tStr("ranks");
+            const idx = Math.min(Math.max(level - 1, 0), ranks.length - 1);
+            return ranks[idx];
+        }
+
+        function getBadgeForLevel(level) {
+            if (level <= LEVEL_BADGES.length) {
+                return LEVEL_BADGES[level - 1];
+            }
+            const reqLessons = (level - 1) * 5;
+            return {
+                level: level,
+                icon: "🏆",
+                ar: "وسام المستوى " + level,
+                en: "Level " + level + " Badge",
+                descAr: "وسام إنجاز متقدم يُفتح تلقائياً عند الوصول إلى " + reqLessons + " درساً منجزاً.",
+                descEn: "Advanced milestone badge unlocked automatically at " + reqLessons + " completed lessons.",
+                perkAr: "لقب نخبة الإنجاز للمستوى " + level,
+                perkEn: "Elite Achievement Title for Level " + level
+            };
+        }
+
+        function getCompletedLessonsCount() {
+            return tasks.filter(t => ((t.reviews || 0) >= intervals.length) || !!t.checkedNow).length;
+        }
+
+        function hideCelebrationToast() {
+            const toast = document.getElementById("celebrationToast");
+            if (toast) {
+                toast.classList.remove("show");
+            }
+            if (celebrationToastTimerId !== null) {
+                clearTimeout(celebrationToastTimerId);
+                celebrationToastTimerId = null;
+            }
+        }
+
+        function launchConfettiBurst() {
+            const colors = ["#f59e0b", "#10b981", "#3b82f6", "#ec4899", "#eab308", "#06b6d4"];
+            const width = window.innerWidth || 1024;
+            confettiParticles = [];
+
+            for (let i = 0; i < 42; i++) {
+                confettiParticles.push({
+                    x: Math.random() * width,
+                    y: -15 - Math.random() * 140,
+                    w: 6 + Math.random() * 6,
+                    h: 4 + Math.random() * 4,
+                    vy: 2.2 + Math.random() * 2.8,
+                    vx: -1.1 + Math.random() * 2.2,
+                    angle: Math.random() * Math.PI * 2,
+                    vAngle: -0.08 + Math.random() * 0.16,
+                    color: colors[i % colors.length],
+                    alpha: 0.92
+                });
+            }
+
+            if (confettiAnimFrameId !== null) {
+                cancelAnimationFrame(confettiAnimFrameId);
+                confettiAnimFrameId = null;
+            }
+
+            const startedAt = performance.now();
+            const durationMs = 2600;
+
+            function stepConfetti(now) {
+                const elapsed = now - startedAt;
+                const fadeFactor = elapsed > 1800 ? Math.max(0, 1 - (elapsed - 1800) / 800) : 1;
+
+                confettiParticles.forEach(p => {
+                    p.y += p.vy;
+                    p.x += p.vx + Math.sin(elapsed * 0.006 + p.angle) * 0.45;
+                    p.angle += p.vAngle;
+                });
+
+                drawStationeryBackground();
+
+                const canvas = document.getElementById("bgDoodleCanvas");
+                if (canvas) {
+                    const ctx = canvas.getContext("2d");
+                    const dpr = window.devicePixelRatio || 1;
+                    ctx.save();
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                    confettiParticles.forEach(p => {
+                        if (p.y > window.innerHeight + 30) return;
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.angle);
+                        ctx.globalAlpha = p.alpha * fadeFactor;
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        ctx.restore();
+                    });
+
+                    ctx.restore();
+                }
+
+                if (elapsed < durationMs) {
+                    confettiAnimFrameId = requestAnimationFrame(stepConfetti);
+                } else {
+                    confettiParticles = [];
+                    confettiAnimFrameId = null;
+                    drawStationeryBackground();
+                }
+            }
+
+            confettiAnimFrameId = requestAnimationFrame(stepConfetti);
+        }
+
+        function triggerLevelUpCelebration(level, rankName, badgeObj) {
+            const toast = document.getElementById("celebrationToast");
+            const iconEl = document.getElementById("celebrationIcon");
+            const titleEl = document.getElementById("celebrationTitle");
+            const subEl = document.getElementById("celebrationSub");
+            if (!toast) return;
+
+            const badgeName = currentLang === "ar" ? badgeObj.ar : badgeObj.en;
+            const badgePerk = currentLang === "ar" ? badgeObj.perkAr : badgeObj.perkEn;
+
+            iconEl.textContent = badgeObj.icon;
+            titleEl.textContent = currentLang === "ar"
+                ? "🎉 فتح " + tStr("levelWord") + " " + level + " (" + rankName + ") — " + badgeName
+                : "🎉 Unlocked " + tStr("levelWord") + " " + level + " (" + rankName + ") — " + badgeName;
+            subEl.textContent = tStr("perkPrefix") + " " + badgePerk;
+
+            toast.classList.add("show");
+            launchConfettiBurst();
+
+            if (celebrationToastTimerId !== null) {
+                clearTimeout(celebrationToastTimerId);
+            }
+            celebrationToastTimerId = setTimeout(() => {
+                toast.classList.remove("show");
+                celebrationToastTimerId = null;
+            }, 4200);
+        }
+
+        function selectBadgeForPreview(level) {
+            selectedBadgeLevel = level;
+            updateEngagementUI(false);
+        }
+
+        function renderBadgeDetailCard(badgeObj, currentLevel) {
+            const detailCard = document.getElementById("badgeDetailCard");
+            if (!detailCard) return;
+
+            const isUnlocked = currentLevel >= badgeObj.level;
+            const titleText = currentLang === "ar" ? badgeObj.ar : badgeObj.en;
+            const descText = currentLang === "ar" ? badgeObj.descAr : badgeObj.descEn;
+            const perkText = currentLang === "ar" ? badgeObj.perkAr : badgeObj.perkEn;
+            const requiredLessons = (badgeObj.level - 1) * 5;
+
+            const statusLabel = isUnlocked
+                ? "✅ " + tStr("unlockedStatus")
+                : "🔒 " + tStr("lockedStatus") + " " + requiredLessons + " " + tStr("lessonsUnit");
+
+            detailCard.innerHTML =
+                '<div class="badge-detail-title">' +
+                    '<span>' + badgeObj.icon + " " + titleText + " (" + tStr("levelWord") + " " + badgeObj.level + ")</span>" +
+                    '<span style="font-size:11px;">' + statusLabel + "</span>" +
+                "</div>" +
+                "<div>" + descText + "</div>" +
+                '<div class="badge-perk-tag">✨ ' + tStr("perkPrefix") + " " + perkText + "</div>";
+        }
+
+        function renderActiveLevelPerks(currentLevel) {
+            const perksBar = document.getElementById("activePerksBar");
+            if (!perksBar) return;
+            perksBar.innerHTML = "";
+
+            if (currentLevel >= 2) {
+                const dueList = getDueTasks();
+                const widget = document.createElement("div");
+                widget.className = "perk-widget";
+                if (dueList.length > 0) {
+                    const shortest = dueList.slice().sort((a, b) => (parseInt(a.duration, 10) || 20) - (parseInt(b.duration, 10) || 20))[0];
+                    const mins = parseInt(shortest.duration, 10) || 20;
+                    widget.innerHTML = currentLang === "ar"
+                        ? "<span>🔥 <b>ميزة المستوى 2:</b> أسرع درس مستحق الآن هو «" + shortest.text + "» (" + mins + " د)</span>"
+                        : "<span>🔥 <b>Level 2 Perk:</b> Shortest due lesson is \"" + shortest.text + "\" (" + mins + "m)</span>";
+                } else {
+                    widget.innerHTML = currentLang === "ar"
+                        ? "<span>🔥 <b>ميزة المستوى 2:</b> أنجزت كل الدروس المستحقة حالياً!</span>"
+                        : "<span>🔥 <b>Level 2 Perk:</b> All due lessons are cleared!</span>";
+                }
+                perksBar.appendChild(widget);
+            }
+
+            if (currentLevel >= 3) {
+                const hardCount = tasks.filter(t => (t.difficulty || "MED") === "HARD").length;
+                const widget = document.createElement("div");
+                widget.className = "perk-widget";
+
+                const labelSpan = document.createElement("span");
+                labelSpan.innerHTML = currentLang === "ar"
+                    ? "🎯 <b>ميزة المستوى 3:</b> لديك " + hardCount + " درس صعب"
+                    : "🎯 <b>Level 3 Perk:</b> You have " + hardCount + " hard lesson(s)";
+
+                const quickBtn = document.createElement("button");
+                quickBtn.type = "button";
+                quickBtn.className = "perk-mini-action";
+                const isHardFiltered = document.getElementById("difficultyFilter").value === "HARD";
+                quickBtn.textContent = isHardFiltered
+                    ? (currentLang === "ar" ? "إظهار الكل" : "Show All")
+                    : (currentLang === "ar" ? "تصفية الصعب فقط" : "Filter Hard");
+                quickBtn.onclick = function() {
+                    const sel = document.getElementById("difficultyFilter");
+                    sel.value = sel.value === "HARD" ? "ALL" : "HARD";
+                    renderTasks(false);
+                };
+
+                widget.appendChild(labelSpan);
+                widget.appendChild(quickBtn);
+                perksBar.appendChild(widget);
+            }
+
+            if (currentLevel >= 4) {
+                const masteredCount = tasks.filter(t => (t.reviews || 0) >= intervals.length).length;
+                const pct = tasks.length > 0 ? Math.round((masteredCount * 100) / tasks.length) : 0;
+                const widget = document.createElement("div");
+                widget.className = "perk-widget";
+                widget.innerHTML = currentLang === "ar"
+                    ? "<span>🧠 <b>ميزة المستوى 4:</b> معدل الإتقان الكامل (4/4): " + masteredCount + " من " + tasks.length + " (" + pct + "%)</span>"
+                    : "<span>🧠 <b>Level 4 Perk:</b> Full Mastery Rate (4/4): " + masteredCount + "/" + tasks.length + " (" + pct + "%)</span>";
+                perksBar.appendChild(widget);
+            }
+        }
+
+        function renderBadgesList(currentLevel) {
+            const badgesListEl = document.getElementById("badgesList");
+            const countTextEl = document.getElementById("badgesCountText");
+            badgesListEl.innerHTML = "";
+
+            const allBadges = LEVEL_BADGES.slice();
+            if (currentLevel > LEVEL_BADGES.length) {
+                for (let lv = LEVEL_BADGES.length + 1; lv <= currentLevel; lv++) {
+                    allBadges.push(getBadgeForLevel(lv));
+                }
+            }
+
+            if (!selectedBadgeLevel || selectedBadgeLevel > allBadges.length) {
+                selectedBadgeLevel = currentLevel;
+            }
+
+            let unlockedCount = 0;
+            let activeDetailBadge = allBadges[0];
+
+            allBadges.forEach(b => {
+                const isUnlocked = currentLevel >= b.level;
+                if (isUnlocked) unlockedCount++;
+                if (b.level === selectedBadgeLevel) {
+                    activeDetailBadge = b;
+                }
+
+                const chip = document.createElement("button");
+                chip.type = "button";
+                chip.className = "badge-item " + (isUnlocked ? "unlocked" : "locked") + (b.level === selectedBadgeLevel ? " selected" : "");
+                const badgeLabel = currentLang === "ar" ? b.ar : b.en;
+                chip.textContent = (isUnlocked ? b.icon : "🔒") + " " + badgeLabel;
+                chip.onclick = function() {
+                    selectBadgeForPreview(b.level);
+                };
+                badgesListEl.appendChild(chip);
+            });
+
+            countTextEl.textContent = unlockedCount + " / " + allBadges.length;
+            renderBadgeDetailCard(activeDetailBadge, currentLevel);
+        }
+
+        function openSettingsForLogin() {
+            const panel = document.getElementById("settingsPanel");
+            const btn = document.getElementById("settingsToggleBtn");
+            panel.classList.add("visible");
+            btn.classList.add("settings-open");
+            panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function updateEngagementUI(announceLevelUp = false) {
+            const lockedBox = document.getElementById("engagementLockedBox");
+            const activeBox = document.getElementById("engagementActiveBox");
+            const headerLevelBadge = document.getElementById("headerLevelBadge");
+
+            if (!authSession.loggedIn) {
+                lockedBox.style.display = "flex";
+                activeBox.style.display = "none";
+                headerLevelBadge.style.display = "none";
+                hideCelebrationToast();
+                lastKnownUserLevel = 1;
+                return;
+            }
+
+            lockedBox.style.display = "none";
+            activeBox.style.display = "block";
+
+            const completedTotal = getCompletedLessonsCount();
+            const currentLevel = Math.floor(completedTotal / 5) + 1;
+            const stepProgress = completedTotal % 5;
+            const stepPercent = Math.round((stepProgress * 100) / 5);
+            const rankName = getRankTitleForLevel(currentLevel);
+            const unlockedBadge = getBadgeForLevel(currentLevel);
+
+            if (announceLevelUp && currentLevel > lastKnownUserLevel) {
+                selectedBadgeLevel = currentLevel;
+            }
+
+            document.getElementById("engagementLevelBadge").textContent =
+                tStr("levelWord") + " " + currentLevel + " • " + rankName;
+            document.getElementById("engagementProgressBar").style.width = stepPercent + "%";
+
+            document.getElementById("engagementStepText").textContent = currentLang === "ar"
+                ? "تقدم المستوى الحالي: " + stepProgress + " / 5 دروس (" + stepPercent + "%)"
+                : "Current level progress: " + stepProgress + " / 5 lessons (" + stepPercent + "%)";
+
+            document.getElementById("engagementTotalText").textContent = currentLang === "ar"
+                ? "إجمالي المنجز: " + completedTotal + " درس"
+                : "Total completed: " + completedTotal + " lesson(s)";
+
+            renderBadgesList(currentLevel);
+            renderActiveLevelPerks(currentLevel);
+
+            headerLevelBadge.style.display = "inline-flex";
+            headerLevelBadge.classList.toggle("legend-crown", currentLevel >= 5);
+            headerLevelBadge.textContent = unlockedBadge.icon + " " + tStr("levelWord") + " " + currentLevel + " (" + stepProgress + "/5)";
+
+            if (announceLevelUp && currentLevel > lastKnownUserLevel) {
+                triggerLevelUpCelebration(currentLevel, rankName, unlockedBadge);
+
+                const badgeName = currentLang === "ar" ? unlockedBadge.ar : unlockedBadge.en;
+                const badgePerk = currentLang === "ar" ? unlockedBadge.perkAr : unlockedBadge.perkEn;
+                const resultDiv = document.getElementById("serverResult");
+                resultDiv.style.display = "block";
+                const levelMsg = currentLang === "ar"
+                    ? "🎉 مبروك! وصلت إلى " + tStr("levelWord") + " " + currentLevel + " (" + rankName + ") وفتحت: " + unlockedBadge.icon + " " + badgeName + " — الميزة: " + badgePerk + "!"
+                    : "🎉 Congrats! You reached " + tStr("levelWord") + " " + currentLevel + " (" + rankName + ") and unlocked: " + unlockedBadge.icon + " " + badgeName + " — Perk: " + badgePerk + "!";
+                resultDiv.innerHTML = (resultDiv.innerHTML ? resultDiv.innerHTML + "<br>" : "") + levelMsg;
+            }
+
+            lastKnownUserLevel = currentLevel;
+        }
+
+        function updateResendOtpButtonUI() {
+            const resendBtn = document.getElementById("resendOtpBtn");
+            if (!resendBtn) return;
+            if (otpCooldownSeconds > 0) {
+                resendBtn.disabled = true;
+                resendBtn.textContent = tStr("resendCooldownPrefix") + " " + otpCooldownSeconds + tStr("secUnit");
+            } else {
+                resendBtn.disabled = false;
+                resendBtn.textContent = tStr("resendOtpBtn");
+            }
+        }
+
+        function clearOtpCooldown() {
+            if (otpCooldownTimerId !== null) {
+                clearInterval(otpCooldownTimerId);
+                otpCooldownTimerId = null;
+            }
+            otpCooldownSeconds = 0;
+            updateResendOtpButtonUI();
+        }
+
+        function startOtpCooldown(seconds = 60) {
+            clearOtpCooldown();
+            otpCooldownSeconds = seconds;
+            updateResendOtpButtonUI();
+
+            otpCooldownTimerId = setInterval(() => {
+                otpCooldownSeconds -= 1;
+                if (otpCooldownSeconds <= 0) {
+                    clearOtpCooldown();
+                } else {
+                    updateResendOtpButtonUI();
+                }
+            }, 1000);
+        }
+
+        function showSettingsFeedback(msg) {
+            const box = document.getElementById("settingsFeedback");
+            box.style.display = "block";
+            box.textContent = msg;
+        }
+
+        function toggleSettingsPanel() {
+            const panel = document.getElementById("settingsPanel");
+            const btn = document.getElementById("settingsToggleBtn");
+            const isOpen = panel.classList.toggle("visible");
+            btn.classList.toggle("settings-open", isOpen);
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang === "en" ? "en" : "ar";
+            try {
+                localStorage.setItem("studyLang", currentLang);
+            } catch (e) {}
+            applyLanguageUI();
+            renderTasks(false);
+            showSettingsFeedback(currentLang === "ar" ? "تم تغيير لغة الصفحة إلى العربية." : "Page language switched to English.");
+        }
+
+        function applyLanguageUI() {
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = tStr("dir");
+            document.title = tStr("pageTitle");
+
+            document.getElementById("languageSelect").value = currentLang;
+            document.getElementById("bannerTitle").textContent = tStr("bannerTitle");
+            document.getElementById("bannerSubtitle").textContent = tStr("bannerSubtitle");
+            document.getElementById("digestHeading").textContent = tStr("digestHeading");
+            document.getElementById("digestFocusBtn").textContent = tStr("digestFocusBtn");
+            document.getElementById("digestHideBtn").textContent = tStr("digestHideBtn");
+            document.getElementById("settingsBtnText").textContent = tStr("settingsBtn");
+            document.getElementById("settingsPanelHeading").textContent = tStr("settingsHeading");
+            document.getElementById("langSecTitle").textContent = tStr("langSecTitle");
+            document.getElementById("loginProvidersLabel").textContent = tStr("loginProvidersLabel");
+            document.getElementById("confirmLoginBtn").textContent = selectedProvider === "phone" ? tStr("sendOtpBtn") : tStr("confirmLogin");
+            updateResendOtpButtonUI();
+            document.getElementById("verifyOtpBtn").textContent = tStr("verifyOtpBtn");
+            document.getElementById("otpCodeInput").placeholder = tStr("otpPlaceholder");
+            document.getElementById("logoutBtnText").textContent = tStr("logoutBtn");
+            document.getElementById("usernameSecTitle").textContent = tStr("usernameSecTitle");
+            document.getElementById("usernameInput").placeholder = tStr("usernamePlaceholder");
+            document.getElementById("saveUsernameBtn").textContent = tStr("saveUsernameBtn");
+            document.getElementById("privacySecTitle").textContent = tStr("privacySecTitle");
+            document.getElementById("hideUsernameLabel").textContent = tStr("hideUsernameLabel");
+            document.getElementById("hideNotesLabel").textContent = tStr("hideNotesLabel");
+            document.getElementById("maskAccountLabel").textContent = tStr("maskAccountLabel");
+            document.getElementById("lessonsSectionTitle").textContent = tStr("lessonsSectionTitle");
+            document.getElementById("taskInput").placeholder = tStr("taskPlaceholder");
+            document.getElementById("subjectInput").placeholder = tStr("subjectPlaceholder");
+            document.getElementById("noteInput").placeholder = tStr("notePlaceholder");
+            document.getElementById("addTaskBtn").textContent = tStr("addBtn");
+            document.getElementById("searchInput").placeholder = tStr("searchPlaceholder");
+            document.getElementById("dashboardSectionTitle").textContent = tStr("dashboardSectionTitle");
+            document.getElementById("engagementLockedTitle").textContent = tStr("engagementLockedTitle");
+            document.getElementById("engagementLockedDesc").textContent = tStr("engagementLockedDesc");
+            document.getElementById("unlockLoginBtn").textContent = tStr("unlockLoginBtn");
+            document.getElementById("engagementTitleLabel").textContent = tStr("engagementTitleLabel");
+            document.getElementById("badgesSectionTitle").textContent = tStr("badgesSectionTitle");
+            document.getElementById("masteryLabel").textContent = tStr("masteryLabel");
+            document.getElementById("dueTimeLabel").textContent = tStr("dueTimeLabel");
+            document.getElementById("totalTimeLabel").textContent = tStr("totalTimeLabel");
+            document.getElementById("checkAllDueBtn").textContent = tStr("checkAllDueBtn");
+            document.getElementById("sendBackendBtn").textContent = tStr("sendBackendBtn");
+            document.getElementById("exportJsonBtn").textContent = tStr("exportJsonBtn");
+            document.getElementById("importJsonBtn").textContent = tStr("importJsonBtn");
+            document.getElementById("clearAllBtn").textContent = tStr("clearAllBtn");
+
+            const filterBtn = document.getElementById("filterToggleBtn");
+            filterBtn.textContent = showOnlyDue ? tStr("filterShowAll") : tStr("filterDueOnly");
+
+            applyThemeUI();
+            applyBellUI();
+            updateHeaderUserAndAuthUI();
+            updateEngagementUI(false);
+            renderDailyDigest();
+            updatePomodoroUI();
+        }
+
+        function generateSixDigitOtp() {
+            return String(Math.floor(100000 + Math.random() * 900000));
+        }
+
+        function openLoginProvider(provider) {
+            selectedProvider = provider;
+            pendingOtpCode = "";
+            pendingPhoneNumber = "";
+            clearOtpCooldown();
+
+            const formBox = document.getElementById("providerFormBox");
+            const titleEl = document.getElementById("providerFormTitle");
+            const inputEl = document.getElementById("authAccountInput");
+            const confirmBtn = document.getElementById("confirmLoginBtn");
+            const otpStepBox = document.getElementById("otpStepBox");
+            const otpInput = document.getElementById("otpCodeInput");
+
+            formBox.style.display = "flex";
+            otpStepBox.style.display = "none";
+            inputEl.value = "";
+            otpInput.value = "";
+
+            if (provider === "google") {
+                titleEl.textContent = currentLang === "ar" ? "تسجيل الدخول عبر Google" : "Sign in with Google";
+                inputEl.type = "email";
+                inputEl.placeholder = currentLang === "ar" ? "أدخل بريدك الإلكتروني (example@gmail.com)" : "Enter Gmail address (example@gmail.com)";
+                confirmBtn.textContent = tStr("confirmLogin");
+            } else if (provider === "facebook") {
+                titleEl.textContent = currentLang === "ar" ? "تسجيل الدخول عبر Facebook" : "Sign in with Facebook";
+                inputEl.type = "text";
+                inputEl.placeholder = currentLang === "ar" ? "أدخل البريد أو اسم حساب فيسبوك" : "Enter Facebook email or profile handle";
+                confirmBtn.textContent = tStr("confirmLogin");
+            } else {
+                titleEl.textContent = currentLang === "ar" ? "تسجيل الدخول عبر رقم الهاتف (OTP)" : "Sign in with Phone Number (OTP)";
+                inputEl.type = "tel";
+                inputEl.placeholder = currentLang === "ar" ? "أدخل رقم الهاتف (مثال: 01012345678)" : "Enter phone number (e.g. +201012345678)";
+                confirmBtn.textContent = tStr("sendOtpBtn");
+            }
+            inputEl.focus();
+        }
+
+        function dispatchPhoneOtp(isResend = false) {
+            if (isResend && otpCooldownSeconds > 0) {
+                showSettingsFeedback(
+                    currentLang === "ar"
+                        ? "انتظر " + otpCooldownSeconds + " ثانية قبل إعادة إرسال رمز OTP."
+                        : "Please wait " + otpCooldownSeconds + "s before resending OTP."
+                );
+                return;
+            }
+
+            const rawVal = document.getElementById("authAccountInput").value.trim();
+            const digitsOnly = rawVal.replace(/[^\d+]/g, "");
+            if (digitsOnly.length < 7) {
+                showSettingsFeedback(currentLang === "ar" ? "رقم الهاتف غير صحيح؛ أدخل رقماً صالحاً أولاً." : "Invalid phone number; enter a valid number first.");
+                return;
+            }
+
+            pendingPhoneNumber = digitsOnly;
+            pendingOtpCode = generateSixDigitOtp();
+            startOtpCooldown(60);
+
+            const otpStepBox = document.getElementById("otpStepBox");
+            const otpNotice = document.getElementById("otpDemoNotice");
+            const otpInput = document.getElementById("otpCodeInput");
+
+            otpStepBox.style.display = "flex";
+            otpInput.value = "";
+            otpNotice.textContent = currentLang === "ar"
+                ? "تم إرسال رمز التحقق OTP إلى " + pendingPhoneNumber + " — الرمز التجريبي: " + pendingOtpCode
+                : "OTP sent to " + pendingPhoneNumber + " — Demo code: " + pendingOtpCode;
+            otpInput.focus();
+
+            showSettingsFeedback(
+                currentLang === "ar"
+                    ? "تم إرسال رمز OTP مكون من 6 أرقام؛ يمكنك إعادة الإرسال بعد 60 ثانية."
+                    : "6-digit OTP sent; resend will be available after 60 seconds."
+            );
+        }
+
+        function handleResendOtpClick() {
+            dispatchPhoneOtp(true);
+        }
+
+        function completeSignInSuccess(providerLabel, accountLabel) {
+            authSession = { loggedIn: true, provider: providerLabel, account: accountLabel };
+            if (!userProfile.username) {
+                userProfile.username = accountLabel.split("@")[0];
+                document.getElementById("usernameInput").value = userProfile.username;
+                try {
+                    localStorage.setItem("studyUsername", userProfile.username);
+                } catch (e) {}
+            }
+
+            try {
+                localStorage.setItem("studyAuthSession", JSON.stringify(authSession));
+            } catch (e) {}
+
+            lastKnownUserLevel = Math.floor(getCompletedLessonsCount() / 5) + 1;
+            selectedBadgeLevel = lastKnownUserLevel;
+            updateHeaderUserAndAuthUI();
+            updateEngagementUI(false);
+        }
+
+        function verifyPhoneOtpAndLogin() {
+            const enteredCode = document.getElementById("otpCodeInput").value.trim();
+            if (!pendingPhoneNumber || !pendingOtpCode) {
+                showSettingsFeedback(currentLang === "ar" ? "أرسل رمز OTP أولاً." : "Send an OTP code first.");
+                return;
+            }
+            if (enteredCode !== pendingOtpCode) {
+                showSettingsFeedback(currentLang === "ar" ? "رمز OTP غير صحيح؛ تحقق من الرمز وحاول مرة أخرى." : "Incorrect OTP code; please check and try again.");
+                return;
+            }
+
+            clearOtpCooldown();
+            const verifiedPhone = pendingPhoneNumber;
+            pendingOtpCode = "";
+            pendingPhoneNumber = "";
+            document.getElementById("providerFormBox").style.display = "none";
+            document.getElementById("otpStepBox").style.display = "none";
+
+            completeSignInSuccess("Phone (OTP)", verifiedPhone);
+            showSettingsFeedback(
+                currentLang === "ar"
+                    ? "تم التحقق من رمز OTP وتسجيل الدخول وتفعيل خانة المستوى والأوسمة (" + verifiedPhone + ")."
+                    : "OTP verified, signed in, and unlocked level & badges (" + verifiedPhone + ")."
+            );
+        }
+
+        function confirmProviderLogin() {
+            if (selectedProvider === "phone") {
+                dispatchPhoneOtp(false);
+                return;
+            }
+
+            const rawVal = document.getElementById("authAccountInput").value.trim();
+            if (!rawVal) {
+                showSettingsFeedback(currentLang === "ar" ? "من فضلك أدخل بيانات الحساب أولاً." : "Please enter your account details first.");
+                return;
+            }
+
+            const providerName = selectedProvider === "google" ? "Google" : "Facebook";
+            document.getElementById("providerFormBox").style.display = "none";
+            completeSignInSuccess(providerName, rawVal);
+
+            showSettingsFeedback(
+                currentLang === "ar"
+                    ? "تم تسجيل الدخول بنجاح عبر " + providerName + " وتفعيل خانة المستوى والأوسمة."
+                    : "Signed in via " + providerName + " and unlocked level & badges."
+            );
+        }
+
+        function logoutAccount() {
+            clearOtpCooldown();
+            authSession = { loggedIn: false, provider: "", account: "" };
+            try {
+                localStorage.removeItem("studyAuthSession");
+            } catch (e) {}
+            updateHeaderUserAndAuthUI();
+            updateEngagementUI(false);
+            showSettingsFeedback(currentLang === "ar" ? "تم تسجيل الخروج وإيقاف عرض مستوى العضو والأوسمة." : "Signed out and locked member level & badges.");
+        }
+
+        function saveUsernameSetting() {
+            const val = document.getElementById("usernameInput").value.trim();
+            userProfile.username = val;
+            try {
+                localStorage.setItem("studyUsername", userProfile.username);
+            } catch (e) {}
+            updateHeaderUserAndAuthUI();
+            showSettingsFeedback(
+                currentLang === "ar"
+                    ? (val ? "تم حفظ اسم المستخدم: " + val : "تم مسح اسم المستخدم المخصص.")
+                    : (val ? "Username saved: " + val : "Custom username cleared.")
+            );
+        }
+
+        function updatePrivacySettings() {
+            privacySettings.hideUsername = document.getElementById("hideUsernameCheck").checked;
+            privacySettings.hideNotes = document.getElementById("hideNotesCheck").checked;
+            privacySettings.maskAccount = document.getElementById("maskAccountCheck").checked;
+
+            try {
+                localStorage.setItem("studyPrivacy", JSON.stringify(privacySettings));
+            } catch (e) {}
+
+            updateHeaderUserAndAuthUI();
+            renderTasks(false);
+            showSettingsFeedback(currentLang === "ar" ? "تم تحديث إعدادات الخصوصية وحفظها." : "Privacy settings updated and saved.");
+        }
+
+        function updateHeaderUserAndAuthUI() {
+            const badgeEl = document.getElementById("headerUserBadge");
+            const hintEl = document.getElementById("usernamePreviewHint");
+            const loggedOutBox = document.getElementById("authLoggedOutBox");
+            const loggedInBox = document.getElementById("authLoggedInBox");
+
+            const displayName = userProfile.username || tStr("guestBadge");
+            if (privacySettings.hideUsername) {
+                badgeEl.textContent = currentLang === "ar" ? "مستخدم مخفي 🔒" : "Hidden User 🔒";
+            } else {
+                badgeEl.textContent = displayName + (authSession.loggedIn ? " • " + authSession.provider : "");
+            }
+
+            hintEl.textContent = currentLang === "ar"
+                ? "الاسم الظاهر حالياً: " + (privacySettings.hideUsername ? "مخفي" : displayName)
+                : "Current display name: " + (privacySettings.hideUsername ? "Hidden" : displayName);
+
+            if (authSession.loggedIn) {
+                loggedOutBox.style.display = "none";
+                loggedInBox.style.display = "flex";
+                document.getElementById("activeAuthProviderText").textContent = "✅ " + authSession.provider;
+                document.getElementById("activeAuthAccountText").textContent = privacySettings.maskAccount ? tStr("hiddenAccountMsg") : authSession.account;
+            } else {
+                loggedOutBox.style.display = "block";
+                loggedInBox.style.display = "none";
+            }
+        }
+
+        function drawStationeryBackground() {
+            const canvas = document.getElementById("bgDoodleCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const dpr = window.devicePixelRatio || 1;
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, width, height);
+
+            const tileSize = 115;
+            ctx.lineWidth = 1.3;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            const bookColor = isDarkMode ? "rgba(96, 165, 250, 0.22)" : "rgba(37, 99, 235, 0.24)";
+            const sketchColor = isDarkMode ? "rgba(45, 212, 191, 0.22)" : "rgba(13, 148, 136, 0.24)";
+            const pencilColor = isDarkMode ? "rgba(251, 191, 36, 0.22)" : "rgba(217, 119, 6, 0.26)";
+            const rulerColor = isDarkMode ? "rgba(129, 140, 248, 0.20)" : "rgba(79, 70, 229, 0.22)";
+            const sparkColor = isDarkMode ? "rgba(74, 222, 128, 0.22)" : "rgba(22, 163, 74, 0.24)";
+
+            function drawMiniBook(x, y) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.strokeStyle = bookColor;
+                ctx.beginPath();
+                ctx.moveTo(0, 3);
+                ctx.quadraticCurveTo(6.5, -1.5, 13, 3);
+                ctx.lineTo(13, 17);
+                ctx.quadraticCurveTo(6.5, 13, 0, 17);
+                ctx.closePath();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(13, 3);
+                ctx.quadraticCurveTo(19.5, -1.5, 26, 3);
+                ctx.lineTo(26, 17);
+                ctx.quadraticCurveTo(19.5, 13, 13, 17);
+                ctx.closePath();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawMiniSketchbook(x, y) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.strokeStyle = sketchColor;
+                ctx.strokeRect(0, 0, 20, 25);
+                for (let i = 4; i <= 21; i += 4.2) {
+                    ctx.beginPath();
+                    ctx.moveTo(-2.5, i);
+                    ctx.lineTo(2, i);
+                    ctx.stroke();
+                }
+                ctx.beginPath();
+                ctx.moveTo(6, 7);
+                ctx.lineTo(15, 7);
+                ctx.moveTo(6, 12);
+                ctx.lineTo(13, 12);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawMiniPencil(x, y) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(-0.45);
+                ctx.strokeStyle = pencilColor;
+                ctx.strokeRect(0, 0, 22, 5.5);
+                ctx.beginPath();
+                ctx.moveTo(22, 0);
+                ctx.lineTo(28, 2.75);
+                ctx.lineTo(22, 5.5);
+                ctx.closePath();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawMiniRuler(x, y) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.strokeStyle = rulerColor;
+                ctx.strokeRect(0, 0, 28, 8);
+                for (let i = 4.5; i < 26; i += 4.5) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, 0);
+                    ctx.lineTo(i, i % 9 < 4.5 ? 4 : 2.5);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            function drawMiniSpark(x, y) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.strokeStyle = sparkColor;
+                ctx.beginPath();
+                ctx.moveTo(0, -4);
+                ctx.lineTo(0, 4);
+                ctx.moveTo(-4, 0);
+                ctx.lineTo(4, 0);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            for (let gx = -tileSize; gx < width + tileSize; gx += tileSize) {
+                for (let gy = -tileSize; gy < height + tileSize; gy += tileSize) {
+                    drawMiniBook(gx + 14, gy + 16);
+                    drawMiniSketchbook(gx + 76, gy + 14);
+                    drawMiniPencil(gx + 16, gy + 74);
+                    drawMiniRuler(gx + 72, gy + 74);
+                    drawMiniSpark(gx + 54, gy + 50);
+                }
+            }
+        }
+
+        function applyThemeUI() {
+            document.body.classList.toggle("dark-mode", isDarkMode);
+            const iconEl = document.getElementById("themeIcon");
+            const labelEl = document.getElementById("themeLabel");
+            if (isDarkMode) {
+                iconEl.textContent = "☀️";
+                labelEl.textContent = tStr("lightModeBtn");
+            } else {
+                iconEl.textContent = "🌙";
+                labelEl.textContent = tStr("darkModeBtn");
+            }
+            drawStationeryBackground();
+        }
+
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            try {
+                localStorage.setItem("studyDarkMode", isDarkMode ? "1" : "0");
+            } catch (e) {}
+            applyThemeUI();
+        }
+
+        function applyBellUI() {
+            const btn = document.getElementById("bellToggleBtn");
+            const iconEl = document.getElementById("bellIcon");
+            const labelEl = document.getElementById("bellLabel");
+            if (notificationsEnabled) {
+                btn.classList.add("bell-active");
+                iconEl.textContent = "🔔";
+                labelEl.textContent = tStr("notifOn");
+            } else {
+                btn.classList.remove("bell-active");
+                iconEl.textContent = "🔕";
+                labelEl.textContent = tStr("notifOff");
+            }
+        }
+
+        function getDueTasks() {
+            return tasks.filter(t => isTaskDueNow(t));
+        }
+
+        function triggerDueReminders(forceAlert = false) {
+            if (!notificationsEnabled) return;
+            const dueList = getDueTasks();
+            const resultDiv = document.getElementById("serverResult");
+
+            if (dueList.length === 0) {
+                if (forceAlert) {
+                    resultDiv.style.display = "block";
+                    resultDiv.textContent = currentLang === "ar"
+                        ? "🔔 الإشعارات مفعّلة: لا توجد دروس مستحقة للمراجعة الآن."
+                        : "🔔 Notifications enabled: no lessons are due for review right now.";
+                }
+                return;
+            }
+
+            const titlesPreview = dueList.slice(0, 3).map(t => t.text).join(currentLang === "ar" ? "، " : ", ");
+            const extraCount = dueList.length > 3
+                ? (currentLang === "ar" ? " و" + (dueList.length - 3) + " دروس أخرى" : " and " + (dueList.length - 3) + " more")
+                : "";
+            const message = currentLang === "ar"
+                ? "لديك " + dueList.length + " درس مستحق للمراجعة الآن: " + titlesPreview + extraCount + "."
+                : "You have " + dueList.length + " due lesson(s): " + titlesPreview + extraCount + ".";
+            const signature = getTodayStr() + "|" + dueList.map(t => t.text).join("||");
+
+            resultDiv.style.display = "block";
+            resultDiv.textContent = "🔔 " + message;
+
+            if (("Notification" in window) && Notification.permission === "granted") {
+                if (forceAlert || signature !== lastNotifiedSignature) {
+                    try {
+                        new Notification(currentLang === "ar" ? "تذكير مراجعة الدروس" : "Study Review Reminder", { body: message });
+                        lastNotifiedSignature = signature;
+                    } catch (e) {}
+                }
+            }
+        }
+
+        async function toggleNotifications() {
+            if (!notificationsEnabled) {
+                if ("Notification" in window && Notification.permission === "default") {
+                    try {
+                        await Notification.requestPermission();
+                    } catch (e) {}
+                }
+                notificationsEnabled = true;
+                try {
+                    localStorage.setItem("studyNotificationsEnabled", "1");
+                } catch (e) {}
+                applyBellUI();
+                triggerDueReminders(true);
+            } else {
+                notificationsEnabled = false;
+                try {
+                    localStorage.setItem("studyNotificationsEnabled", "0");
+                } catch (e) {}
+                applyBellUI();
+                const resultDiv = document.getElementById("serverResult");
+                resultDiv.style.display = "block";
+                resultDiv.textContent = currentLang === "ar" ? "🔕 تم إيقاف إشعارات التذكير بالدروس." : "🔕 Study reminders paused.";
+            }
+        }
+
+        window.addEventListener("resize", drawStationeryBackground);
+
+        function getTodayStr() {
+            return new Date().toISOString().split("T")[0];
+        }
+
+        function daysBetween(dateStrA, dateStrB) {
+            if (!dateStrA || !dateStrB) return 0;
+            let partsA = dateStrA.split("-");
+            let partsB = dateStrB.split("-");
+            if (partsA.length !== 3 || partsB.length !== 3) return 0;
+
+            let utcA = Date.UTC(parseInt(partsA[0], 10), parseInt(partsA[1], 10) - 1, parseInt(partsA[2], 10));
+            let utcB = Date.UTC(parseInt(partsB[0], 10), parseInt(partsB[1], 10) - 1, parseInt(partsB[2], 10));
+            let diff = Math.floor((utcB - utcA) / 86400000);
+            return diff > 0 ? diff : 0;
+        }
+
+        function diffLabel(diff) {
+            if (diff === "HARD") return tStr("hardWord");
+            if (diff === "EASY") return tStr("easyWord");
+            return tStr("medWord");
+        }
+
+        function getNextInterval(reviews) {
+            let idx = Math.min(reviews || 0, intervals.length - 1);
+            return intervals[idx];
+        }
+
+        function isTaskDueNow(taskObj) {
+            let rev = taskObj.reviews || 0;
+            if (rev >= intervals.length) return false;
+            let elapsed = daysBetween(taskObj.lastDate, getTodayStr());
+            return elapsed >= getNextInterval(rev);
+        }
+
+        function saveTasks() {
+            try {
+                localStorage.setItem("studyTasksV2", JSON.stringify(tasks));
+            } catch (e) {}
+        }
+
+        function clearAllTasks() {
+            let resultDiv = document.getElementById("serverResult");
+            resultDiv.style.display = "block";
+
+            if (tasks.length === 0) {
+                resultDiv.textContent = currentLang === "ar" ? "القائمة فارغة بالفعل ولا توجد دروس لمسحها." : "List is already empty.";
+                return;
+            }
+
+            let confirmed = confirm(
+                currentLang === "ar"
+                    ? "هل أنت متأكد من مسح كل الدروس (" + tasks.length + " درس)؟ يمكنك تصدير نسخة JSON أولاً للاحتفاظ بها."
+                    : "Are you sure you want to delete all " + tasks.length + " lesson(s)? You can export a JSON backup first."
+            );
+            if (!confirmed) return;
+
+            tasks = [];
+            saveTasks();
+            renderTasks(false);
+            resultDiv.textContent = currentLang === "ar" ? "تم مسح كل الدروس بنجاح." : "All lessons cleared.";
+        }
+
+        function exportBackupJson() {
+            let resultDiv = document.getElementById("serverResult");
+            resultDiv.style.display = "block";
+
+            let payload = {
+                app: "study-spaced-repetition",
+                exportedAt: new Date().toISOString(),
+                user: privacySettings.hideUsername ? "hidden" : (userProfile.username || "guest"),
+                tasks: tasks
+            };
+
+            let jsonStr = JSON.stringify(payload, null, 2);
+            let blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+            let url = URL.createObjectURL(blob);
+
+            let link = document.createElement("a");
+            link.href = url;
+            link.download = "study-backup-" + getTodayStr() + ".json";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            resultDiv.textContent = currentLang === "ar"
+                ? "تم تصدير النسخة الاحتياطية (" + tasks.length + " درس) بصيغة JSON بنجاح."
+                : "Exported " + tasks.length + " lesson(s) to JSON backup.";
+        }
+
+        function triggerImportJson() {
+            let fileInput = document.getElementById("jsonFileInput");
+            fileInput.value = "";
+            fileInput.click();
+        }
+
+        function importBackupJson(event) {
+            let resultDiv = document.getElementById("serverResult");
+            resultDiv.style.display = "block";
+
+            let file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let parsed = JSON.parse(e.target.result);
+                    let importedTasks = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.tasks) ? parsed.tasks : null);
+
+                    if (!importedTasks) {
+                        resultDiv.textContent = currentLang === "ar" ? "ملف JSON غير صالح." : "Invalid JSON file.";
+                        return;
+                    }
+
+                    tasks = importedTasks
+                        .filter(item => item && typeof item.text === "string" && item.text.trim() !== "")
+                        .map(item => ({
+                            text: item.text.trim(),
+                            subject: typeof item.subject === "string" ? item.subject.trim() : "",
+                            duration: (!isNaN(parseInt(item.duration, 10)) && parseInt(item.duration, 10) > 0) ? parseInt(item.duration, 10) : 20,
+                            note: typeof item.note === "string" ? item.note.trim() : "",
+                            checkedNow: !!item.checkedNow,
+                            reviews: (!isNaN(parseInt(item.reviews, 10)) && parseInt(item.reviews, 10) >= 0) ? Math.min(parseInt(item.reviews, 10), intervals.length) : 0,
+                            difficulty: ["HARD", "MED", "EASY"].includes(item.difficulty) ? item.difficulty : "MED",
+                            lastDate: typeof item.lastDate === "string" && item.lastDate.trim() !== "" ? item.lastDate.trim() : getTodayStr()
+                        }));
+
+                    saveTasks();
+                    renderTasks(false);
+                    resultDiv.textContent = currentLang === "ar"
+                        ? "تم استيراد " + tasks.length + " درس من ملف JSON بنجاح."
+                        : "Imported " + tasks.length + " lesson(s) from JSON.";
+                } catch (err) {
+                    resultDiv.textContent = currentLang === "ar" ? "تعذر قراءة ملف JSON." : "Failed to read JSON file.";
+                }
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        function updateSummaries() {
+            let hardCount = 0;
+            let medCount = 0;
+            let easyCount = 0;
+            let totalMinutes = 0;
+            let dueMinutes = 0;
+
+            tasks.forEach(function(t) {
+                let d = t.difficulty || "MED";
+                if (d === "HARD") hardCount++;
+                else if (d === "EASY") easyCount++;
+                else medCount++;
+
+                let mins = parseInt(t.duration, 10);
+                if (isNaN(mins) || mins <= 0) mins = 20;
+                totalMinutes += mins;
+
+                if (isTaskDueNow(t)) {
+                    dueMinutes += mins;
+                }
+            });
+
+            const minW = tStr("minuteWord");
+            document.getElementById("hardCountBadge").textContent = tStr("hardWord") + ": " + hardCount;
+            document.getElementById("medCountBadge").textContent = tStr("medWord") + ": " + medCount;
+            document.getElementById("easyCountBadge").textContent = tStr("easyWord") + ": " + easyCount;
+            document.getElementById("dueMinutesText").textContent = dueMinutes + " " + minW;
+            document.getElementById("totalMinutesText").textContent = totalMinutes + " " + minW;
+        }
+
+        function toggleFilter() {
+            showOnlyDue = !showOnlyDue;
+            let btn = document.getElementById("filterToggleBtn");
+            btn.textContent = showOnlyDue ? tStr("filterShowAll") : tStr("filterDueOnly");
+            btn.classList.toggle("active", showOnlyDue);
+            renderTasks(false);
+        }
+
+        function updateProgressBar() {
+            if (tasks.length === 0) {
+                document.getElementById("progressBar").style.width = "0%";
+                document.getElementById("progressText").textContent = "0%";
+                return;
+            }
+
+            let maxPoints = tasks.length * intervals.length;
+            let currentPoints = tasks.reduce((sum, t) => sum + Math.min(t.reviews || 0, intervals.length), 0);
+            let percent = Math.round((currentPoints * 100) / maxPoints);
+            let bar = document.getElementById("progressBar");
+            let text = document.getElementById("progressText");
+
+            bar.style.width = percent + "%";
+            text.textContent = percent + "%";
+
+            if (percent === 100) {
+                bar.style.backgroundColor = "#16a34a";
+            } else if (percent >= 50) {
+                bar.style.backgroundColor = "#2563eb";
+            } else {
+                bar.style.backgroundColor = "#f59e0b";
+            }
+        }
+
+        function resetLesson(index) {
+            tasks[index].reviews = 0;
+            tasks[index].checkedNow = false;
+            tasks[index].lastDate = getTodayStr();
+            saveTasks();
+            renderTasks(false);
+        }
+
+        function checkAllDueTasks() {
+            let updatedAny = false;
+            tasks = tasks.map(t => {
+                if (isTaskDueNow(t)) {
+                    updatedAny = true;
+                    return { ...t, checkedNow: true };
+                }
+                return t;
+            });
+
+            saveTasks();
+            renderTasks(true);
+
+            let resultDiv = document.getElementById("serverResult");
+            resultDiv.style.display = "block";
+            if (updatedAny) {
+                resultDiv.textContent = currentLang === "ar"
+                    ? "تم تحديد كل الدروس المستحقة الآن! اضغط الزر الأخضر لحفظ وترقية المراجعات عبر Java و C++."
+                    : "All due lessons checked! Click the green button to save & upgrade via Java & C++.";
+            } else {
+                resultDiv.textContent = currentLang === "ar" ? "لا توجد دروس مستحقة للمراجعة الآن." : "No lessons are due right now.";
+            }
+        }
+
+        function renderTasks(announceLevelUp = false) {
+            updateSummaries();
+            updateEngagementUI(announceLevelUp);
+            renderDailyDigest();
+
+            let list = document.getElementById("taskList");
+            list.innerHTML = "";
+            let visibleCount = 0;
+
+            let searchInputEl = document.getElementById("searchInput");
+            let searchQuery = searchInputEl ? searchInputEl.value.trim().toLowerCase() : "";
+
+            let diffFilterEl = document.getElementById("difficultyFilter");
+            let selectedDiff = diffFilterEl ? diffFilterEl.value : "ALL";
+
+            tasks.forEach(function(taskObj, index) {
+                let dueNow = isTaskDueNow(taskObj);
+                if (showOnlyDue && !dueNow) return;
+                if (selectedDiff !== "ALL" && (taskObj.difficulty || "MED") !== selectedDiff) return;
+
+                let combinedSearch = ((taskObj.text || "") + " " + (taskObj.subject || "") + " " + (taskObj.note || "")).toLowerCase();
+                if (searchQuery !== "" && !combinedSearch.includes(searchQuery)) return;
+                visibleCount++;
+
+                let revCount = Math.min(taskObj.reviews || 0, intervals.length);
+                let isMastered = revCount >= intervals.length;
+
+                let li = document.createElement("li");
+                if (isMastered) li.classList.add("mastered-li");
+
+                let mainCol = document.createElement("div");
+                mainCol.className = "task-main";
+
+                let leftDiv = document.createElement("div");
+                leftDiv.className = "task-left";
+
+                let checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = !!taskObj.checkedNow;
+                checkbox.onchange = function() {
+                    tasks[index].checkedNow = checkbox.checked;
+                    saveTasks();
+                    renderTasks(true);
+                };
+
+                let span = document.createElement("span");
+                span.textContent = taskObj.text;
+                span.className = "lesson-title";
+
+                leftDiv.appendChild(checkbox);
+                leftDiv.appendChild(span);
+
+                if (taskObj.subject && taskObj.subject.trim() !== "") {
+                    let subjBadge = document.createElement("span");
+                    subjBadge.className = "subject-badge";
+                    subjBadge.textContent = taskObj.subject.trim();
+                    leftDiv.appendChild(subjBadge);
+                }
+
+                let mins = parseInt(taskObj.duration, 10);
+                if (isNaN(mins) || mins <= 0) mins = 20;
+                let durBadge = document.createElement("span");
+                durBadge.className = "duration-badge";
+                durBadge.textContent = mins + " " + tStr("minuteShort");
+                leftDiv.appendChild(durBadge);
+
+                let nextGap = getNextInterval(revCount);
+
+                let badge = document.createElement("span");
+                badge.className = "meta-badge";
+                badge.textContent = diffLabel(taskObj.difficulty) + " • " + taskObj.lastDate;
+
+                let stageBadge = document.createElement("span");
+                stageBadge.className = "stage-badge";
+                stageBadge.textContent = revCount + "/4 (" + nextGap + tStr("dayShort") + ")";
+
+                leftDiv.appendChild(badge);
+                leftDiv.appendChild(stageBadge);
+
+                if (isMastered) {
+                    let masteredBadge = document.createElement("span");
+                    masteredBadge.className = "mastered-badge";
+                    masteredBadge.textContent = tStr("masteredBadge");
+                    leftDiv.appendChild(masteredBadge);
+                } else if (dueNow) {
+                    let dueBadge = document.createElement("span");
+                    dueBadge.className = "due-badge";
+                    dueBadge.textContent = tStr("dueBadge");
+                    leftDiv.appendChild(dueBadge);
+                }
+
+                mainCol.appendChild(leftDiv);
+
+                if (taskObj.note && taskObj.note.trim() !== "") {
+                    let noteDiv = document.createElement("div");
+                    noteDiv.className = "note-line";
+                    noteDiv.textContent = privacySettings.hideNotes ? "🔒 " + tStr("hiddenNoteMsg") : taskObj.note.trim();
+                    mainCol.appendChild(noteDiv);
+                }
+
+                let actionsDiv = document.createElement("div");
+                actionsDiv.className = "task-actions";
+
+                let timerBtn = document.createElement("button");
+                timerBtn.type = "button";
+                timerBtn.textContent = tStr("pomoBtnShort");
+                timerBtn.className = "timer-lesson-btn";
+                timerBtn.onclick = function() {
+                    startLessonTimer(index);
+                };
+
+                let resetBtn = document.createElement("button");
+                resetBtn.type = "button";
+                resetBtn.textContent = tStr("resetBtn");
+                resetBtn.className = "reset-btn";
+                resetBtn.onclick = function() {
+                    resetLesson(index);
+                };
+
+                let deleteBtn = document.createElement("button");
+                deleteBtn.type = "button";
+                deleteBtn.textContent = tStr("deleteBtn");
+                deleteBtn.className = "delete-btn";
+                deleteBtn.onclick = function() {
+                    tasks.splice(index, 1);
+                    saveTasks();
+                    renderTasks(false);
+                };
+
+                actionsDiv.appendChild(timerBtn);
+                actionsDiv.appendChild(resetBtn);
+                actionsDiv.appendChild(deleteBtn);
+
+                li.appendChild(mainCol);
+                li.appendChild(actionsDiv);
+                list.appendChild(li);
+            });
+
+            if (visibleCount === 0 && tasks.length > 0) {
+                let emptyDiv = document.createElement("div");
+                emptyDiv.className = "empty-msg";
+                emptyDiv.textContent = tStr("emptyFilterMsg");
+                list.appendChild(emptyDiv);
+            }
+
+            updateProgressBar();
+        }
+
+        function addTask() {
+            let input = document.getElementById("taskInput");
+            let subjectInput = document.getElementById("subjectInput");
+            let diff = document.getElementById("difficultySelect").value;
+            let chosenDate = document.getElementById("dateInput").value || getTodayStr();
+            let durationVal = parseInt(document.getElementById("durationInput").value, 10);
+            let noteVal = document.getElementById("noteInput").value.trim();
+
+            let text = input.value.trim();
+            if (text === "") return;
+
+            if (isNaN(durationVal) || durationVal <= 0) durationVal = 20;
+
+            tasks.push({
+                text: text,
+                subject: subjectInput.value.trim(),
+                duration: durationVal,
+                note: noteVal,
+                checkedNow: false,
+                reviews: 0,
+                difficulty: diff,
+                lastDate: chosenDate
+            });
+
+            saveTasks();
+            renderTasks(false);
+            input.value = "";
+            subjectInput.value = "";
+            document.getElementById("noteInput").value = "";
+            input.focus();
+        }
+
+        async function sendToBackend() {
+            let resultDiv = document.getElementById("serverResult");
+            resultDiv.style.display = "block";
+            resultDiv.textContent = currentLang === "ar"
+                ? "جاري تحديث الفترات وحساب جدول المراجعة عبر Java و C++..."
+                : "Updating intervals and computing schedule via Java & C++...";
+
+            let today = getTodayStr();
+
+            tasks = tasks.map(t => {
+                let rev = t.reviews || 0;
+                let lastD = t.lastDate || today;
+                if (t.checkedNow) {
+                    rev = Math.min(rev + 1, intervals.length);
+                    lastD = today;
+                }
+                return {
+                    ...t,
+                    reviews: rev,
+                    lastDate: lastD,
+                    checkedNow: false
+                };
+            });
+
+            saveTasks();
+            renderTasks(true);
+
+            let formattedLines = tasks.map(t => {
+                let mins = parseInt(t.duration, 10);
+                if (isNaN(mins) || mins <= 0) mins = 20;
+                let subj = (t.subject || "").replace(/\|/g, " ");
+                let note = (t.note || "").replace(/\|/g, " ");
+                let title = (t.text || "").replace(/\|/g, " ");
+                return (t.reviews || 0) + "|" +
+                       (t.difficulty || "MED") + "|" +
+                       (t.lastDate || today) + "|" +
+                       mins + "|" +
+                       subj + "|" +
+                       note + "|" +
+                       title;
+            });
+
+            try {
+                let response = await fetch("http://localhost:8080/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain; charset=UTF-8" },
+                    body: formattedLines.join("\n")
+                });
+                let resultText = await response.text();
+                resultDiv.innerHTML = resultText.replace(/\n/g, "<br>");
+                updateEngagementUI(true);
+            } catch (error) {
+                resultDiv.textContent = currentLang === "ar"
+                    ? "تعذر الاتصال بالسيرفر! شغّل run.bat أو java Runner أولاً."
+                    : "Cannot reach server! Run run.bat or java Runner first.";
+                updateEngagementUI(true);
+            }
+        }
+
+        function loadTasks() {
+            document.getElementById("dateInput").value = getTodayStr();
+            try {
+                isDarkMode = localStorage.getItem("studyDarkMode") === "1";
+                notificationsEnabled = localStorage.getItem("studyNotificationsEnabled") === "1";
+                digestDismissedForToday = localStorage.getItem("studyDigestDismissedDate") === getTodayStr();
+                const savedLang = localStorage.getItem("studyLang");
+                if (savedLang === "en" || savedLang === "ar") currentLang = savedLang;
+
+                const savedAuth = localStorage.getItem("studyAuthSession");
+                if (savedAuth) {
+                    const parsedAuth = JSON.parse(savedAuth);
+                    if (parsedAuth && typeof parsedAuth === "object") authSession = parsedAuth;
+                }
+
+                const savedUser = localStorage.getItem("studyUsername");
+                if (typeof savedUser === "string") {
+                    userProfile.username = savedUser;
+                    document.getElementById("usernameInput").value = savedUser;
+                }
+
+                const savedPrivacy = localStorage.getItem("studyPrivacy");
+                if (savedPrivacy) {
+                    const parsedPriv = JSON.parse(savedPrivacy);
+                    if (parsedPriv && typeof parsedPriv === "object") {
+                        privacySettings = {
+                            hideUsername: !!parsedPriv.hideUsername,
+                            hideNotes: !!parsedPriv.hideNotes,
+                            maskAccount: !!parsedPriv.maskAccount
+                        };
+                    }
+                }
+            } catch (e) {}
+
+            document.getElementById("hideUsernameCheck").checked = privacySettings.hideUsername;
+            document.getElementById("hideNotesCheck").checked = privacySettings.hideNotes;
+            document.getElementById("maskAccountCheck").checked = privacySettings.maskAccount;
+
+            try {
+                let saved = localStorage.getItem("studyTasksV2");
+                if (saved) tasks = JSON.parse(saved);
+            } catch (e) {
+                tasks = [];
+            }
+
+            lastKnownUserLevel = Math.floor(getCompletedLessonsCount() / 5) + 1;
+            selectedBadgeLevel = lastKnownUserLevel;
+            applyLanguageUI();
+            renderTasks(false);
+            triggerDueReminders(false);
+            setInterval(() => triggerDueReminders(false), 60000);
+        }
+
+        loadTasks();
+    </script>
+
+</body>
+</html>
